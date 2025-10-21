@@ -21,6 +21,7 @@ import {
   LineChart,
   TrendingUp,
   Wallet,
+  ArrowRightLeft,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -31,6 +32,7 @@ const navItems = [
   { href: "/sip-calculator", label: "SIP Calculator", icon: LineChart },
   { href: "/investments", label: "Investment Trends", icon: TrendingUp },
   { href: "/savings-plan", label: "Savings Planner", icon: Wallet },
+  { href: "/exchange", label: "Currency Exchange", icon: ArrowRightLeft },
 ];
 
 const pageTitles: { [key: string]: string } = {
@@ -40,6 +42,7 @@ const pageTitles: { [key: string]: string } = {
   "/sip-calculator": "SIP Calculator",
   "/investments": "Investment Trends",
   "/savings-plan": "Savings Planner",
+  "/exchange": "Currency Exchange",
 };
 
 export default function AppLayout({

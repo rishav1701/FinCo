@@ -32,12 +32,20 @@ import {
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calculator } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const formSchema = z.object({
   principal: z.coerce.number().positive("Principal must be positive."),
   rate: z.coerce.number().positive("Interest rate must be positive.").max(100),
   term: z.coerce.number().positive("Term must be positive.").int(),
   compoundFrequency: z.coerce.number().positive().int().default(12),
+  currency: z.string().default("USD"),
 });
 
 type DepositResult = {
@@ -52,6 +60,7 @@ type DepositResult = {
 
 export function DepositCalculator() {
   const [result, setResult] = useState<DepositResult | null>(null);
+  const [currency, setCurrency] = useState("USD");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -59,11 +68,13 @@ export function DepositCalculator() {
       principal: 10000,
       rate: 4,
       term: 5,
+      currency: "USD",
     },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const { principal, rate, term, compoundFrequency } = values;
+    setCurrency(values.currency);
     const annualRate = rate / 100;
     
     const futureValue = principal * Math.pow(1 + annualRate / compoundFrequency, compoundFrequency * term);
@@ -89,7 +100,7 @@ export function DepositCalculator() {
     });
   }
   
-  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(value);
 
   return (
     <Card className="shadow-lg">
@@ -101,20 +112,45 @@ export function DepositCalculator() {
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="grid gap-6 md:grid-cols-3">
-            <FormField
-              control={form.control}
-              name="principal"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Initial Deposit ($)</FormLabel>
-                  <FormControl>
-                    <Input type="number" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <CardContent className="grid gap-6 md:grid-cols-2">
+            <div className="md:col-span-2 grid gap-6 md:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="principal"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Initial Deposit</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="currency"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Currency</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a currency" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="EUR">EUR</SelectItem>
+                        <SelectItem value="GBP">GBP</SelectItem>
+                        <SelectItem value="INR">INR</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name="rate"

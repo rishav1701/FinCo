@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   explainSipAndCalculateReturns,
-  SipExplanationAndCalculationInput,
   SipExplanationAndCalculationOutput,
 } from "@/ai/flows/sip-explanation-and-calculation";
 
@@ -42,12 +41,14 @@ const formSchema = z.object({
   investmentFrequency: z.string().default("monthly"),
   expectedRateOfReturn: z.coerce.number().positive("Rate must be positive.").max(100),
   investmentDuration: z.coerce.number().positive("Duration must be positive.").int(),
+  currency: z.string().default("USD"),
 });
 
 export function SIPCalculator() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SipExplanationAndCalculationOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currency, setCurrency] = useState("USD");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,6 +57,7 @@ export function SIPCalculator() {
       investmentFrequency: "monthly",
       expectedRateOfReturn: 12,
       investmentDuration: 10,
+      currency: "USD",
     },
   });
 
@@ -63,6 +65,7 @@ export function SIPCalculator() {
     setLoading(true);
     setResult(null);
     setError(null);
+    setCurrency(values.currency);
     try {
       const response = await explainSipAndCalculateReturns(values);
       setResult(response);
@@ -74,7 +77,7 @@ export function SIPCalculator() {
     }
   }
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(value);
 
   return (
     <Card className="shadow-lg">
@@ -93,10 +96,33 @@ export function SIPCalculator() {
                 name="investmentAmount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Investment Amount ($)</FormLabel>
+                    <FormLabel>Investment Amount</FormLabel>
                     <FormControl>
                       <Input type="number" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="currency"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Currency</FormLabel>
+                     <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select currency" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="USD">USD</SelectItem>
+                          <SelectItem value="EUR">EUR</SelectItem>
+                          <SelectItem value="GBP">GBP</SelectItem>
+                          <SelectItem value="INR">INR</SelectItem>
+                        </SelectContent>
+                      </Select>
                     <FormMessage />
                   </FormItem>
                 )}

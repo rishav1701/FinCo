@@ -35,6 +35,7 @@ const formSchema = z.object({
   goalAmount: z.coerce.number().positive("Goal amount must be positive."),
   currentSavings: z.coerce.number().min(0, "Current savings cannot be negative.").default(0),
   years: z.coerce.number().positive("Number of years must be positive.").int(),
+  currency: z.string().default("USD"),
 });
 
 type SavingsResult = {
@@ -45,6 +46,7 @@ type SavingsResult = {
 
 export function SavingsPlanner() {
   const [result, setResult] = useState<SavingsResult | null>(null);
+  const [currency, setCurrency] = useState("USD");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -52,10 +54,12 @@ export function SavingsPlanner() {
       goalAmount: 20000,
       currentSavings: 1000,
       years: 3,
+      currency: "USD",
     },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    setCurrency(values.currency);
     const amountToSave = values.goalAmount - values.currentSavings;
     if (amountToSave <= 0) {
         setResult({ requiredMonthly: 0, requiredWeekly: 0, requiredDaily: 0 });
@@ -71,7 +75,7 @@ export function SavingsPlanner() {
     setResult({ requiredMonthly, requiredWeekly, requiredDaily });
   }
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(value);
 
   return (
     <Card className="shadow-lg">
@@ -83,16 +87,39 @@ export function SavingsPlanner() {
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="grid gap-6 md:grid-cols-3">
+          <CardContent className="grid gap-6 md:grid-cols-2">
             <FormField
               control={form.control}
               name="goalAmount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Savings Goal ($)</FormLabel>
+                  <FormLabel>Savings Goal</FormLabel>
                   <FormControl>
                     <Input type="number" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a currency" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="USD">USD</SelectItem>
+                      <SelectItem value="EUR">EUR</SelectItem>
+                      <SelectItem value="GBP">GBP</SelectItem>
+                      <SelectItem value="INR">INR</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -102,7 +129,7 @@ export function SavingsPlanner() {
               name="currentSavings"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Current Savings ($)</FormLabel>
+                  <FormLabel>Current Savings</FormLabel>
                   <FormControl>
                     <Input type="number" {...field} />
                   </FormControl>
