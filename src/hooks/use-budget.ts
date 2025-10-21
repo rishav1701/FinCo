@@ -1,7 +1,7 @@
 
 'use client';
 
-import { collection, doc, setDoc, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { useFirebase, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 
@@ -30,7 +30,7 @@ export function useBudget() {
 
   const budget = budgets?.[0]; // Assuming one budget document per user for now
 
-  const updateBudget = async (newBudgetData: Omit<Budget, 'id'>) => {
+  const updateBudget = (newBudgetData: Omit<Budget, 'id'>) => {
     if (!budgetCollectionRef) {
       throw new Error("User budget reference is not available.");
     }
