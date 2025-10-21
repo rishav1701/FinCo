@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -29,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calculator, Target } from "lucide-react";
+import { Calculator, Loader2, Target } from "lucide-react";
 import { currencies } from "@/lib/currencies";
 import { useUserProfile } from "@/hooks/use-user-profile";
 
@@ -86,6 +87,7 @@ export function SavingsPlanner() {
   }
 
   const formatCurrency = (value: number) => {
+    if (!currency) return "";
     return new Intl.NumberFormat(numberingSystem, { 
       style: 'currency', 
       currency: currency,
@@ -94,7 +96,11 @@ export function SavingsPlanner() {
   }
 
   if (isProfileLoading) {
-    return <div>Loading...</div>
+    return (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="animate-spin text-primary" size={48} />
+        </div>
+      );
   }
 
   return (
@@ -207,3 +213,5 @@ export function SavingsPlanner() {
     </Card>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -88,6 +89,7 @@ export function SIPCalculator() {
   }
 
   const formatCurrency = (value: number) => {
+    if (!currency) return "";
     return new Intl.NumberFormat(numberingSystem, { 
       style: 'currency', 
       currency: currency,
@@ -96,13 +98,17 @@ export function SIPCalculator() {
   }
 
   if (isProfileLoading) {
-    return <div>Loading...</div>
+    return (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="animate-spin text-primary" size={48} />
+        </div>
+      );
   }
 
   return (
     <Card className="shadow-lg">
       <CardHeader>
-        <CardTitle className="font-headline">SIP Calculator & Explainer</CardTitle>
+        <CardTitle className="font-headline">SIP Calculator &amp; Explainer</CardTitle>
         <CardDescription>
           Learn about Systematic Investment Plans (SIPs) and see your potential returns.
         </CardDescription>
@@ -203,7 +209,7 @@ export function SIPCalculator() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="mr-2 h-4 w-4" /> Explain & Calculate
+                  <Sparkles className="mr-2 h-4 w-4" /> Explain &amp; Calculate
                 </>
               )}
             </Button>
@@ -244,3 +250,5 @@ export function SIPCalculator() {
     </Card>
   );
 }
+
+    

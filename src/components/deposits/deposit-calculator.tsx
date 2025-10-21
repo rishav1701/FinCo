@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -31,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Calculator } from "lucide-react";
+import { Calculator, Loader2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -111,6 +112,7 @@ export function DepositCalculator() {
   }
   
   const formatCurrency = (value: number) => {
+    if (!currency) return "";
     return new Intl.NumberFormat(numberingSystem, { 
       style: 'currency', 
       currency: currency,
@@ -119,7 +121,11 @@ export function DepositCalculator() {
   }
   
   if (isProfileLoading) {
-    return <div>Loading...</div>
+    return (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="animate-spin text-primary" size={48} />
+        </div>
+      );
   }
 
   return (
@@ -252,3 +258,5 @@ export function DepositCalculator() {
     </Card>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -88,6 +89,7 @@ export function CurrencyExchange() {
   }
 
   const formatCurrency = (value: number, currencyCode: string) => {
+    if (!currencyCode) return "";
     return new Intl.NumberFormat(numberingSystem, { 
       style: 'currency', 
       currency: currencyCode,
@@ -96,7 +98,11 @@ export function CurrencyExchange() {
   }
 
   if (isProfileLoading) {
-    return <div>Loading...</div>
+    return (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="animate-spin text-primary" size={48} />
+        </div>
+      );
   }
 
   return (
@@ -206,3 +212,5 @@ export function CurrencyExchange() {
     </Card>
   );
 }
+
+    
