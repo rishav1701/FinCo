@@ -60,8 +60,27 @@
           }
         },
         "dailyExpenses": {
-          "type": "number",
-          "description": "The user's average daily expenses."
+          "type": "array",
+          "description": "A list of the user's daily expense entries.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "A description of the expense."
+              },
+              "amount": {
+                "type": "number",
+                "description": "The amount of the expense."
+              },
+              "date": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The date the expense occurred."
+              }
+            },
+            "required": ["name", "amount", "date"]
+          }
         }
       },
       "required": ["monthlyIncome", "emis", "dailyExpenses"]

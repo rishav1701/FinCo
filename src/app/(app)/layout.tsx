@@ -29,9 +29,10 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { FirebaseClientProvider, useAuth, useUser } from "@/firebase";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useUserProfile } from "@/hooks/use-user-profile";
+import { useBudget } from "@/hooks/use-budget";
 import { Loader2 } from "lucide-react";
 
 const navItems = [
@@ -57,12 +58,55 @@ const pageTitles: { [key: string]: string } = {
   "/profile": "User Profile",
 };
 
+function BalanceDisplay() {
+  const { profile } = useUserProfile();
+  const { budget } = useBudget();
+
+  const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
+
+  const formatCurrency = (value: number) => {
+    if (isNaN(value) || !profile?.preferredCurrency) return '';
+    return new Intl.NumberFormat(numberingSystem, {
+      style: 'currency',
+      currency: profile.preferredCurrency,
+      currencyDisplay: 'symbol',
+    }).format(value);
+  };
+  
+  const remainingAmount = useMemo(() => {
+    if (!budget) return 0;
+
+    const totalEmis = budget.emis?.reduce((acc, emi) => acc + emi.amount, 0) || 0;
+    
+    const today = new Date();
+    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    
+    const currentMonthExpenses = budget.dailyExpenses
+        ?.filter(expense => new Date(expense.date) >= firstDayOfMonth)
+        .reduce((acc, expense) => acc + expense.amount, 0) || 0;
+
+    const totalMonthlyExpenses = totalEmis + currentMonthExpenses;
+    
+    return (budget.monthlyIncome || 0) - totalMonthlyExpenses;
+  }, [budget]);
+
+  if (!budget || !profile) return null;
+
+  return (
+    <div className="text-right">
+       <div className="text-xs text-muted-foreground">Remaining Balance</div>
+       <div className="text-lg font-bold text-primary">{formatCurrency(remainingAmount)}</div>
+    </div>
+  )
+}
+
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const title = pageTitles[pathname] || "finCo";
   const { user, isUserLoading } = useUser();
   const { profile, loading: isProfileLoading } = useUserProfile();
+  const { loading: isBudgetLoading } = useBudget();
   const auth = useAuth();
 
   useEffect(() => {
@@ -72,14 +116,14 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, auth]);
 
   useEffect(() => {
-    // If profile is loaded and user exists but there's no first name,
-    // and we are not on the profile page, redirect to profile page.
     if (!isProfileLoading && user && !profile?.firstName && pathname !== '/profile') {
       router.push('/profile');
     }
   }, [isProfileLoading, user, profile, pathname, router]);
 
-  if (isUserLoading || isProfileLoading) {
+  const isLoading = isUserLoading || isProfileLoading || isBudgetLoading;
+
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -87,8 +131,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // Don't render the main layout if we are about to redirect.
-  // This prevents a flash of the old page.
   if (!profile?.firstName && pathname !== '/profile') {
     return (
        <div className="flex h-screen w-full items-center justify-center">
@@ -151,6 +193,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
             <SidebarTrigger className="md:hidden" />
             <h1 className="text-xl font-semibold font-headline">{title}</h1>
           </div>
+          <BalanceDisplay />
         </header>
         <main className="flex-1 overflow-y-auto">
           <div className="p-4 sm:p-6 lg:p-8">{children}</div>

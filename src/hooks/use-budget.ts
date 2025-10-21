@@ -1,7 +1,7 @@
 
 'use client';
 
-import { collection, doc, setDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { useFirebase, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 
@@ -10,11 +10,17 @@ export interface EMI {
   amount: number;
 }
 
+export interface DailyExpense {
+    name: string;
+    amount: number;
+    date: string; // ISO 8601 string
+}
+
 export interface Budget {
   id?: string;
   monthlyIncome: number;
-  dailyExpenses: number;
   emis: EMI[];
+  dailyExpenses?: DailyExpense[];
 }
 
 export function useBudget() {
@@ -28,18 +34,23 @@ export function useBudget() {
   
   const { data: budgets, isLoading: isBudgetLoading, error, ...rest } = useCollection<Budget>(budgetCollectionRef);
 
-  const budget = budgets?.[0]; // Assuming one budget document per user for now
+  const budget = budgets?.[0]; // Assuming one budget document per user
 
-  const updateBudget = (newBudgetData: Omit<Budget, 'id'>) => {
+  const updateBudget = (newBudgetData: Partial<Omit<Budget, 'id' | 'dailyExpenses'>>) => {
     if (!budgetCollectionRef) {
       throw new Error("User budget reference is not available.");
     }
 
     // If a budget already exists, update it. Otherwise, create a new one.
     const docRef = budget?.id ? doc(budgetCollectionRef, budget.id) : doc(budgetCollectionRef);
+    
+    // Ensure dailyExpenses is initialized if creating a new budget
+    const dataToSet = budget?.id 
+        ? newBudgetData 
+        : { ...newBudgetData, dailyExpenses: [] };
 
-    // Non-blocking update with contextual error handling
-    setDoc(docRef, newBudgetData, { merge: true }).catch(err => {
+
+    setDoc(docRef, dataToSet, { merge: true }).catch(err => {
       const permissionError = new FirestorePermissionError({
           path: docRef.path,
           operation: budget?.id ? 'update' : 'create',
@@ -48,12 +59,49 @@ export function useBudget() {
       errorEmitter.emit('permission-error', permissionError);
     });
   };
+  
+  const addDailyExpense = (expense: DailyExpense) => {
+    if (!budget?.id || !budgetCollectionRef) {
+        throw new Error("Budget must be created before adding expenses.");
+    }
+    const docRef = doc(budgetCollectionRef, budget.id);
+    updateDoc(docRef, {
+        dailyExpenses: arrayUnion(expense)
+    }).catch(err => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: { dailyExpenses: arrayUnion(expense) },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+  };
+
+  const removeDailyExpense = (expense: DailyExpense) => {
+     if (!budget?.id || !budgetCollectionRef) {
+        throw new Error("Budget not found.");
+    }
+    const docRef = doc(budgetCollectionRef, budget.id);
+    updateDoc(docRef, {
+        dailyExpenses: arrayRemove(expense)
+    }).catch(err => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: { dailyExpenses: arrayRemove(expense) },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+  }
+
 
   return {
     budget,
     loading: isUserLoading || isBudgetLoading,
     error,
     updateBudget,
+    addDailyExpense,
+    removeDailyExpense,
     ...rest
   };
 }
