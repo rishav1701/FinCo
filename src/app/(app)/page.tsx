@@ -11,8 +11,8 @@ export default function DashboardPage() {
 
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="font-headline">Personalized Savings Advice</CardTitle>
-          <CardDescription>Get AI-powered tips to reach your savings goals faster.</CardDescription>
+          <CardTitle className="font-headline">Personalized Savings Advice & Analysis</CardTitle>
+          <CardDescription>Get AI-powered tips and a visual breakdown of your finances to help you reach your savings goals faster.</CardDescription>
         </CardHeader>
         <AdviceGenerator />
       </Card>
