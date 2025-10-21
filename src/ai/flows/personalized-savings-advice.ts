@@ -52,8 +52,26 @@ const personalizedSavingsAdviceFlow = ai.defineFlow(
     inputSchema: PersonalizedSavingsAdviceInputSchema,
     outputSchema: PersonalizedSavingsAdviceOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+  async (input) => {
+    let retries = 3;
+    while (retries > 0) {
+      try {
+        const {output} = await prompt(input);
+        return output!;
+      } catch (e: any) {
+        if (e.message.includes('503 Service Unavailable')) {
+          retries--;
+          if (retries === 0) {
+            throw e; // Rethrow after last retry
+          }
+          // Wait for a short period before retrying
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        } else {
+          throw e; // Rethrow other errors immediately
+        }
+      }
+    }
+     // This should not be reached, but typescript needs a return path.
+    throw new Error('Failed to get savings advice after multiple retries.');
   }
 );
