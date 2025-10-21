@@ -20,8 +20,13 @@ export type PersonalizedSavingsAdviceInput = z.infer<
   typeof PersonalizedSavingsAdviceInputSchema
 >;
 
+const AdvicePointSchema = z.object({
+  title: z.string().describe('A short, catchy title for the piece of advice.'),
+  advice: z.string().describe('A single, actionable savings tip. Keep it to 1-2 sentences.'),
+});
+
 const PersonalizedSavingsAdviceOutputSchema = z.object({
-  advice: z.string().describe('Personalized savings advice for the user.'),
+  advicePoints: z.array(AdvicePointSchema).describe('An array of 2-3 personalized savings advice points.'),
 });
 export type PersonalizedSavingsAdviceOutput = z.infer<
   typeof PersonalizedSavingsAdviceOutputSchema
@@ -37,13 +42,12 @@ const prompt = ai.definePrompt({
   name: 'personalizedSavingsAdvicePrompt',
   input: {schema: PersonalizedSavingsAdviceInputSchema},
   output: {schema: PersonalizedSavingsAdviceOutputSchema},
-  prompt: `You are a personal finance advisor. A user has provided their income, expenses, and savings goals. Provide personalized savings advice to help them achieve their goals.
+  prompt: `You are a personal finance advisor. A user has provided their income, expenses, and savings goals. Provide 2-3 short, actionable, and personalized savings tips to help them achieve their goals. Each tip should have a title.
 
 Income: {{{income}}}
 Expenses: {{{expenses}}}
 Savings Goals: {{{savingsGoals}}}
-
-Advice:`, // Handlebars syntax
+`,
 });
 
 const personalizedSavingsAdviceFlow = ai.defineFlow(
