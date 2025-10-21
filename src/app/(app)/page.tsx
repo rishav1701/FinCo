@@ -1,3 +1,6 @@
+"use client";
+
+import { useUserProfile } from "@/hooks/use-user-profile";
 import { AdviceGenerator } from "@/components/savings/advice-generator";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,10 +36,14 @@ const tools = [
 
 
 export default function DashboardPage() {
+  const { profile } = useUserProfile();
+
+  const greeting = profile?.firstName ? `Welcome, ${profile.firstName}!` : "Welcome to finCo";
+
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">Welcome to finCo</h1>
+        <h1 className="text-3xl font-bold font-headline tracking-tight">{greeting}</h1>
         <p className="text-muted-foreground max-w-2xl">Your personal guide to financial freedom. Start by exploring our powerful, easy-to-use financial tools designed to help you make smarter decisions.</p>
       </div>
 
