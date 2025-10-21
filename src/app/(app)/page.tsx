@@ -4,7 +4,7 @@ import { useUserProfile } from "@/hooks/use-user-profile";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Landmark, LineChart, Wallet, ArrowRightLeft, Lightbulb } from "lucide-react";
+import { Landmark, LineChart, Wallet, ArrowRightLeft, Lightbulb, Coins } from "lucide-react";
 
 const tools = [
   {
@@ -36,6 +36,12 @@ const tools = [
     href: "/exchange",
     title: "Currency Exchange",
     description: "Get real-time exchange rates and convert currencies using AI.",
+  },
+    {
+    icon: Coins,
+    href: "/budget",
+    title: "Budget Tracker",
+    description: "Manage your income, EMIs, and expenses to see your remaining balance.",
   },
 ];
 

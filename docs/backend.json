@@ -31,6 +31,40 @@
         "preferredNumberSystem",
         "preferredCurrency"
       ]
+    },
+    "Budget": {
+      "title": "Budget",
+      "type": "object",
+      "description": "Represents a user's monthly budget.",
+      "properties": {
+        "monthlyIncome": {
+          "type": "number",
+          "description": "The user's total monthly income."
+        },
+        "emis": {
+          "type": "array",
+          "description": "A list of the user's Equated Monthly Installments (EMIs).",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name of the EMI (e.g., 'Car Loan')."
+              },
+              "amount": {
+                "type": "number",
+                "description": "The amount of the EMI."
+              }
+            },
+            "required": ["name", "amount"]
+          }
+        },
+        "dailyExpenses": {
+          "type": "number",
+          "description": "The user's average daily expenses."
+        }
+      },
+      "required": ["monthlyIncome", "emis", "dailyExpenses"]
     }
   },
   "auth": {
@@ -44,6 +78,12 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Stores user profile information, keyed by user ID."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+       "schema": {
+        "$ref": "#/entities/Budget"
+      },
+      "description": "Stores user's budget data."
     }
   }
 }
