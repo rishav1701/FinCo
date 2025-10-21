@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { currencies, getCurrencySymbol } from "@/lib/currencies";
+import { currencies } from "@/lib/currencies";
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Loan amount must be positive."),
@@ -71,6 +71,7 @@ export function LoanCalculator() {
   const [result, setResult] = useState<LoanResult | null>(null);
   const [currency, setCurrency] = useState("USD");
   const [calculationMode, setCalculationMode] = useState<"term" | "payment">("term");
+  const [numberingSystem, setNumberingSystem] = useState("en-US");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -189,7 +190,7 @@ export function LoanCalculator() {
   }
   
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', { 
+    return new Intl.NumberFormat(numberingSystem, { 
         style: 'currency', 
         currency: currency,
         currencyDisplay: 'symbol'
@@ -212,6 +213,19 @@ export function LoanCalculator() {
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="grid gap-6 md:grid-cols-2">
+                 <div className="space-y-2">
+                    <FormLabel>Numbering System</FormLabel>
+                    <Select value={numberingSystem} onValueChange={setNumberingSystem}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select numbering system" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="en-US">International (Millions)</SelectItem>
+                            <SelectItem value="en-IN">Indian (Lakhs, Crores)</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div></div>
                 <FormField
                 control={form.control}
                 name="amount"

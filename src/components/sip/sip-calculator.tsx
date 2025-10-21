@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { currencies, getCurrencySymbol } from "@/lib/currencies";
+import { currencies } from "@/lib/currencies";
 
 const formSchema = z.object({
   investmentAmount: z.coerce.number().positive("Amount must be positive."),
@@ -50,6 +50,7 @@ export function SIPCalculator() {
   const [result, setResult] = useState<SipExplanationAndCalculationOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [currency, setCurrency] = useState("USD");
+  const [numberingSystem, setNumberingSystem] = useState("en-US");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -79,7 +80,7 @@ export function SIPCalculator() {
   }
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', { 
+    return new Intl.NumberFormat(numberingSystem, { 
       style: 'currency', 
       currency: currency,
       currencyDisplay: 'symbol'
@@ -97,6 +98,18 @@ export function SIPCalculator() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+                <FormLabel>Numbering System</FormLabel>
+                <Select value={numberingSystem} onValueChange={setNumberingSystem}>
+                    <SelectTrigger className="md:w-1/2">
+                        <SelectValue placeholder="Select numbering system" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="en-US">International (Millions)</SelectItem>
+                        <SelectItem value="en-IN">Indian (Lakhs, Crores)</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}

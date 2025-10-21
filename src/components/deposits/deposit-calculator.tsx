@@ -39,7 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { currencies, getCurrencySymbol } from "@/lib/currencies";
+import { currencies } from "@/lib/currencies";
 
 const formSchema = z.object({
   principal: z.coerce.number().positive("Principal must be positive."),
@@ -62,6 +62,7 @@ type DepositResult = {
 export function DepositCalculator() {
   const [result, setResult] = useState<DepositResult | null>(null);
   const [currency, setCurrency] = useState("USD");
+  const [numberingSystem, setNumberingSystem] = useState("en-US");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -102,7 +103,7 @@ export function DepositCalculator() {
   }
   
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', { 
+    return new Intl.NumberFormat(numberingSystem, { 
       style: 'currency', 
       currency: currency,
       currencyDisplay: 'symbol'
@@ -120,6 +121,19 @@ export function DepositCalculator() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-2">
+                <FormLabel>Numbering System</FormLabel>
+                <Select value={numberingSystem} onValueChange={setNumberingSystem}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select numbering system" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="en-US">International (Millions)</SelectItem>
+                        <SelectItem value="en-IN">Indian (Lakhs, Crores)</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div></div>
             <div className="md:col-span-2 grid gap-6 md:grid-cols-2">
               <FormField
                 control={form.control}
