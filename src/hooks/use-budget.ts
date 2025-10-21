@@ -4,6 +4,7 @@
 import { collection, doc, setDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { useFirebase, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
+import { useMemo } from 'react';
 
 export interface EMI {
   name: string;
@@ -34,7 +35,15 @@ export function useBudget() {
   
   const { data: budgets, isLoading: isBudgetLoading, error, ...rest } = useCollection<Budget>(budgetCollectionRef);
 
-  const budget = budgets?.[0]; // Assuming one budget document per user
+  const budget = useMemo(() => {
+    if (!budgets || budgets.length === 0) return undefined;
+    const rawBudget = budgets[0];
+    // Ensure dailyExpenses is always an array
+    return {
+      ...rawBudget,
+      dailyExpenses: Array.isArray(rawBudget.dailyExpenses) ? rawBudget.dailyExpenses : [],
+    };
+  }, [budgets]);
 
   const updateBudget = (newBudgetData: Partial<Omit<Budget, 'id' | 'dailyExpenses'>>) => {
     if (!budgetCollectionRef) {
