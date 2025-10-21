@@ -78,22 +78,25 @@ const formSchema = z.object({
 type ChartData = { date: string; price: number };
 
 function parseCSV(csv: string): ChartData[] {
-    const lines = csv.split('\n');
-    if (lines.length < 2) return [];
-    
-    const headers = lines[0].split(',');
-    const dateIndex = headers.indexOf('Date');
-    const priceIndex = headers.indexOf('Price');
+  if (!csv) return [];
+  const lines = csv.split('\n').filter(line => line.trim() !== '');
+  if (lines.length < 2) return [];
 
-    if (dateIndex === -1 || priceIndex === -1) return [];
+  const headers = lines[0].split(',').map(h => h.trim());
+  const dateIndex = headers.indexOf('Date');
+  const priceIndex = headers.indexOf('Price');
 
-    return lines.slice(1).map(line => {
-        const values = line.split(',');
-        return {
-            date: values[dateIndex],
-            price: parseFloat(values[priceIndex])
-        };
-    }).filter(d => d.date && !isNaN(d.price));
+  if (dateIndex === -1 || priceIndex === -1) return [];
+
+  return lines.slice(1).map(line => {
+    const values = line.split(',').map(v => v.trim());
+    const date = values[dateIndex];
+    const price = parseFloat(values[priceIndex]);
+    if (date && !isNaN(price)) {
+      return { date, price };
+    }
+    return null;
+  }).filter((d): d is ChartData => d !== null);
 }
 
 
@@ -171,7 +174,7 @@ export function InvestmentTracker() {
                     <YAxis
                       tickFormatter={(value) => `$${value}`}
                       tickLine={false}
-                      axisLine={false}
+      axisLine={false}
                       tickMargin={8}
                     />
                     <Tooltip content={<ChartTooltipContent />} />
