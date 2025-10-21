@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Calculator, Target } from "lucide-react";
 import { currencies } from "@/lib/currencies";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
   goalAmount: z.coerce.number().positive("Goal amount must be positive."),
@@ -47,8 +48,7 @@ type SavingsResult = {
 
 export function SavingsPlanner() {
   const [result, setResult] = useState<SavingsResult | null>(null);
-  const [currency, setCurrency] = useState("USD");
-  const [numberingSystem, setNumberingSystem] = useState("en-US");
+  const { profile, loading: isProfileLoading } = useUserProfile();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -60,8 +60,16 @@ export function SavingsPlanner() {
     },
   });
 
+  useEffect(() => {
+    if (profile) {
+      form.setValue("currency", profile.preferredCurrency || "USD");
+    }
+  }, [profile, form]);
+
+  const currency = form.watch("currency");
+  const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
+
   function onSubmit(values: z.infer<typeof formSchema>) {
-    setCurrency(values.currency);
     const amountToSave = values.goalAmount - values.currentSavings;
     if (amountToSave <= 0) {
         setResult({ requiredMonthly: 0, requiredWeekly: 0, requiredDaily: 0 });
@@ -85,6 +93,10 @@ export function SavingsPlanner() {
     }).format(value);
   }
 
+  if (isProfileLoading) {
+    return <div>Loading...</div>
+  }
+
   return (
     <Card className="shadow-lg">
       <CardHeader>
@@ -96,19 +108,6 @@ export function SavingsPlanner() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-2">
-                <FormLabel>Numbering System</FormLabel>
-                <Select value={numberingSystem} onValueChange={setNumberingSystem}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select numbering system" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="en-US">International (Millions)</SelectItem>
-                        <SelectItem value="en-IN">Indian (Lakhs, Crores)</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-            <div></div>
             <FormField
               control={form.control}
               name="goalAmount"
@@ -128,7 +127,7 @@ export function SavingsPlanner() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Currency</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a currency" />

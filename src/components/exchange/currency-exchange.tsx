@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -30,8 +30,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Sparkles, ArrowRightLeft } from "lucide-react";
+import { Loader2, ArrowRightLeft } from "lucide-react";
 import { currencies } from "@/lib/currencies";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Amount must be positive."),
@@ -43,7 +44,7 @@ export function CurrencyExchange() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ rate: number; convertedAmount: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [numberingSystem, setNumberingSystem] = useState("en-US");
+  const { profile, loading: isProfileLoading } = useUserProfile();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,6 +54,14 @@ export function CurrencyExchange() {
       toCurrency: "EUR",
     },
   });
+
+  useEffect(() => {
+    if (profile) {
+      form.setValue("fromCurrency", profile.preferredCurrency || "USD");
+    }
+  }, [profile, form]);
+
+  const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (values.fromCurrency === values.toCurrency) {
@@ -86,6 +95,10 @@ export function CurrencyExchange() {
     }).format(value);
   }
 
+  if (isProfileLoading) {
+    return <div>Loading...</div>
+  }
+
   return (
     <Card className="shadow-lg">
       <CardHeader>
@@ -97,18 +110,6 @@ export function CurrencyExchange() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="grid gap-6">
-             <div className="space-y-2">
-                <FormLabel>Numbering System</FormLabel>
-                <Select value={numberingSystem} onValueChange={setNumberingSystem}>
-                    <SelectTrigger className="md:w-1/3">
-                        <SelectValue placeholder="Select numbering system" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="en-US">International (Millions)</SelectItem>
-                        <SelectItem value="en-IN">Indian (Lakhs, Crores)</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
             <div className="grid gap-6 md:grid-cols-3">
                  <FormField
                   control={form.control}
@@ -129,7 +130,7 @@ export function CurrencyExchange() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>From</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select a currency" />
@@ -153,7 +154,7 @@ export function CurrencyExchange() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>To</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select a currency" />

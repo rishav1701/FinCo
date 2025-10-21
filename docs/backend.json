@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -6,10 +7,6 @@
       "type": "object",
       "description": "Represents a user's profile within the FinEasy application.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
-        },
         "firstName": {
           "type": "string",
           "description": "The user's first name."
@@ -20,7 +17,8 @@
         },
         "preferredNumberSystem": {
           "type": "string",
-          "description": "The user's preferred number system (e.g., 'decimal', 'scientific')."
+          "enum": ["International", "Indian"],
+          "description": "The user's preferred number system (e.g., 'International', 'Indian')."
         },
         "preferredCurrency": {
           "type": "string",
@@ -28,7 +26,6 @@
         }
       },
       "required": [
-        "id",
         "firstName",
         "lastName",
         "preferredNumberSystem",
@@ -38,29 +35,15 @@
   },
   "auth": {
     "providers": [
-      "password",
       "anonymous"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/profile",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information.  Authorization is based on the `userId` path parameter matching the authenticated user's UID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore data structure is designed to support the FinEasy application's features, focusing on user profiles. Authorization Independence is achieved by storing user-specific data under the `/users/{userId}` path, ensuring that access control can be enforced based solely on the authenticated user's ID without needing to retrieve parent document data.  This eliminates the need for `get()` calls in security rules, crucial for maintaining the atomicity of operations. QAPs (Rules are not Filters) are addressed by ensuring all documents within a collection share the same security posture. Data clarity is improved by using explicit naming conventions and a consistent structure.The structure strictly adheres to the principle of storing only user data under `/users/{userId}`, thus achieving complete ownership and eliminating data sharing requirements. Consequently, the membership map pattern is unnecessary. This strategy directly supports secure list operations, and authorization depends solely on the authenticated `request.auth.uid`."
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores user profile information, keyed by user ID."
+    }
   }
 }

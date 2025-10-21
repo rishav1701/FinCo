@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { currencies } from "@/lib/currencies";
+import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
   principal: z.coerce.number().positive("Principal must be positive."),
@@ -61,8 +62,7 @@ type DepositResult = {
 
 export function DepositCalculator() {
   const [result, setResult] = useState<DepositResult | null>(null);
-  const [currency, setCurrency] = useState("USD");
-  const [numberingSystem, setNumberingSystem] = useState("en-US");
+  const { profile, loading: isProfileLoading } = useUserProfile();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -74,9 +74,17 @@ export function DepositCalculator() {
     },
   });
 
+  useEffect(() => {
+    if (profile) {
+      form.setValue("currency", profile.preferredCurrency || "USD");
+    }
+  }, [profile, form]);
+
+  const currency = form.watch("currency");
+  const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
+
   function onSubmit(values: z.infer<typeof formSchema>) {
     const { principal, rate, term, compoundFrequency } = values;
-    setCurrency(values.currency);
     const annualRate = rate / 100;
     
     const futureValue = principal * Math.pow(1 + annualRate / compoundFrequency, compoundFrequency * term);
@@ -109,6 +117,10 @@ export function DepositCalculator() {
       currencyDisplay: 'symbol'
     }).format(value);
   }
+  
+  if (isProfileLoading) {
+    return <div>Loading...</div>
+  }
 
   return (
     <Card className="shadow-lg">
@@ -121,19 +133,6 @@ export function DepositCalculator() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-2">
-                <FormLabel>Numbering System</FormLabel>
-                <Select value={numberingSystem} onValueChange={setNumberingSystem}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select numbering system" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="en-US">International (Millions)</SelectItem>
-                        <SelectItem value="en-IN">Indian (Lakhs, Crores)</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-            <div></div>
             <div className="md:col-span-2 grid gap-6 md:grid-cols-2">
               <FormField
                 control={form.control}
@@ -154,7 +153,7 @@ export function DepositCalculator() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Currency</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a currency" />

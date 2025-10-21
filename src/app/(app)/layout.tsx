@@ -12,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarInset,
   SidebarTrigger,
+  SidebarFooter,
 } from "@/components/ui/sidebar";
 import { AppLogo } from "@/components/app-logo";
 import {
@@ -21,9 +22,13 @@ import {
   LineChart,
   Wallet,
   ArrowRightLeft,
-  GraduationCap,
+  User,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { FirebaseClientProvider, useAuth, useUser } from "@/firebase";
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
+import { useEffect } from "react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -41,15 +46,20 @@ const pageTitles: { [key: string]: string } = {
   "/sip-calculator": "SIP Calculator",
   "/savings-plan": "Savings Planner",
   "/exchange": "Currency Exchange",
+  "/profile": "User Profile",
 };
 
-export default function AppLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const title = pageTitles[pathname] || "FinEasy";
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
 
   return (
     <SidebarProvider>
@@ -82,6 +92,22 @@ export default function AppLayout({
             </SidebarMenu>
           </ScrollArea>
         </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={pathname === "/profile"} tooltip="Profile">
+                <Link href="/profile">
+                  <Avatar className="w-8 h-8">
+                     <AvatarFallback>
+                        <User />
+                      </AvatarFallback>
+                  </Avatar>
+                  <span className="font-headline">Profile</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </Sidebar>
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 sm:px-6">
@@ -95,5 +121,18 @@ export default function AppLayout({
         </main>
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+
+export default function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <FirebaseClientProvider>
+      <AppLayoutContent>{children}</AppLayoutContent>
+    </FirebaseClientProvider>
   );
 }
