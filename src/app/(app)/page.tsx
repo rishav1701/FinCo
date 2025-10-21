@@ -1,11 +1,10 @@
 "use client";
 
 import { useUserProfile } from "@/hooks/use-user-profile";
-import { AdviceGenerator } from "@/components/savings/advice-generator";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Landmark, LineChart, Wallet, ArrowRightLeft } from "lucide-react";
+import { Landmark, LineChart, Wallet, ArrowRightLeft, Lightbulb } from "lucide-react";
 
 const tools = [
   {
@@ -25,6 +24,12 @@ const tools = [
     href: "/savings-plan",
     title: "Savings Planner",
     description: "Figure out how much you need to save to reach your financial goals.",
+  },
+   {
+    icon: Lightbulb,
+    href: "/savings-advice",
+    title: "Savings Advice",
+    description: "Get AI-powered tips and a visual breakdown of your finances.",
   },
   {
     icon: ArrowRightLeft,
@@ -46,7 +51,7 @@ export default function DashboardPage() {
         <h1 className="text-3xl font-bold font-headline tracking-tight">{greeting}</h1>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {tools.map((tool) => (
           <Card key={tool.href} className="flex flex-col shadow-lg hover:shadow-xl transition-shadow duration-300">
             <CardHeader className="flex-row items-center gap-4 space-y-0 pb-2">
@@ -66,14 +71,6 @@ export default function DashboardPage() {
           </Card>
         ))}
       </div>
-
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="font-headline">Personalized Savings Advice & Analysis</CardTitle>
-          <CardDescription>Get AI-powered tips and a visual breakdown of your finances to help you reach your savings goals faster.</CardDescription>
-        </CardHeader>
-        <AdviceGenerator />
-      </Card>
     </div>
   );
 }

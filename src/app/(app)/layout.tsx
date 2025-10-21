@@ -23,6 +23,7 @@ import {
   Wallet,
   ArrowRightLeft,
   User,
+  Lightbulb,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { FirebaseClientProvider, useAuth, useUser } from "@/firebase";
@@ -36,6 +37,7 @@ const navItems = [
   { href: "/deposits", label: "Deposit Calculator", icon: PiggyBank },
   { href: "/sip-calculator", label: "SIP Calculator", icon: LineChart },
   { href: "/savings-plan", label: "Savings Planner", icon: Wallet },
+  { href: "/savings-advice", label: "Savings Advice", icon: Lightbulb },
   { href: "/exchange", label: "Currency Exchange", icon: ArrowRightLeft },
 ];
 
@@ -45,6 +47,7 @@ const pageTitles: { [key: string]: string } = {
   "/deposits": "Deposit Calculator",
   "/sip-calculator": "SIP Calculator",
   "/savings-plan": "Savings Planner",
+  "/savings-advice": "Savings Advice & Analysis",
   "/exchange": "Currency Exchange",
   "/profile": "User Profile",
 };

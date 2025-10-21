@@ -92,111 +92,124 @@ export function AdviceGenerator() {
     : 0;
 
   return (
-    <>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="income"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Monthly Income ($)</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="e.g., 5000" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="expenses"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Monthly Expenses ($)</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="e.g., 3500" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="savingsGoals"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Your Savings Goals</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="e.g., Save for a car, vacation, or retirement"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    The more detail you provide, the better the advice.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-          <CardFooter className="flex-col items-start gap-4">
-            <Button type="submit" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="animate-spin" />
-                  Generating Advice...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Get Advice & Analysis
-                </>
-              )}
-            </Button>
-            {chartData && (
-                <div className="w-full grid md:grid-cols-2 gap-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="font-headline text-lg">Financial Breakdown</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ChartContainer config={chartConfig} className="h-48 w-full">
-                                <PieChart>
-                                    <Tooltip content={<ChartTooltipContent hideLabel />} />
-                                    <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={40} outerRadius={60} paddingAngle={5}>
-                                        {chartData.map((entry) => (
-                                            <Cell key={`cell-${entry.name}`} fill={entry.fill} />
-                                        ))}
-                                    </Pie>
-                                </PieChart>
-                            </ChartContainer>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="font-headline text-lg">Savings Rate</CardTitle>
-                            <CardDescription>The percentage of your income you are saving.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <p className="text-4xl font-bold text-primary">{savingsRate.toFixed(1)}%</p>
-                        </CardContent>
-                    </Card>
+    <div className="grid md:grid-cols-2 gap-8">
+      <Card className="shadow-lg">
+        <CardHeader>
+            <CardTitle className="font-headline">Your Financial Details</CardTitle>
+            <CardDescription>Enter your income, expenses, and goals to get personalized advice.</CardDescription>
+        </CardHeader>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)}>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="income"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Monthly Income ($)</FormLabel>
+                        <FormControl>
+                        <Input type="number" placeholder="e.g., 5000" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="expenses"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Monthly Expenses ($)</FormLabel>
+                        <FormControl>
+                        <Input type="number" placeholder="e.g., 3500" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
                 </div>
-            )}
-            {result && (
-              <div className="p-4 bg-muted/50 rounded-lg border w-full">
-                <h3 className="font-semibold mb-2 font-headline">Your Personalized Advice:</h3>
-                <p className="text-sm whitespace-pre-wrap">{result}</p>
-              </div>
-            )}
-          </CardFooter>
-        </form>
-      </Form>
-    </>
+                <FormField
+                control={form.control}
+                name="savingsGoals"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Your Savings Goals</FormLabel>
+                    <FormControl>
+                        <Textarea
+                        placeholder="e.g., Save for a car, vacation, or retirement"
+                        {...field}
+                        />
+                    </FormControl>
+                    <FormDescription>
+                        The more detail you provide, the better the advice.
+                    </FormDescription>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </CardContent>
+            <CardFooter>
+                <Button type="submit" disabled={loading} className="w-full">
+                {loading ? (
+                    <>
+                    <Loader2 className="animate-spin" />
+                    Generating Advice...
+                    </>
+                ) : (
+                    <>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Get Advice & Analysis
+                    </>
+                )}
+                </Button>
+            </CardFooter>
+            </form>
+        </Form>
+      </Card>>
+
+      <div className="space-y-8">
+        {result && (
+            <Card className="shadow-lg">
+                <CardHeader>
+                    <CardTitle className="font-headline">Your Personalized Advice</CardTitle>
+                </CardHeader>
+                <CardContent className="prose prose-sm max-w-none">
+                    <p className="text-sm whitespace-pre-wrap">{result}</p>
+                </CardContent>
+            </Card>
+        )}
+        {chartData && (
+            <div className="grid grid-cols-2 gap-4">
+                <Card className="shadow-lg">
+                    <CardHeader>
+                        <CardTitle className="font-headline text-lg">Financial Breakdown</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ChartContainer config={chartConfig} className="h-48 w-full">
+                            <PieChart>
+                                <Tooltip content={<ChartTooltipContent hideLabel />} />
+                                <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={40} outerRadius={60} paddingAngle={5}>
+                                    {chartData.map((entry) => (
+                                        <Cell key={`cell-${entry.name}`} fill={entry.fill} />
+                                    ))}
+                                </Pie>
+                            </PieChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+                <Card className="shadow-lg">
+                    <CardHeader>
+                        <CardTitle className="font-headline text-lg">Savings Rate</CardTitle>
+                        <CardDescription>The percentage of your income you are saving.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <p className="text-4xl font-bold text-primary">{savingsRate.toFixed(1)}%</p>
+                    </CardContent>
+                </Card>
+            </div>
+        )}
+      </div>
+    </div>
   );
 }
