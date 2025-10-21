@@ -2,7 +2,7 @@
 'use client';
 
 import { doc, setDoc } from 'firebase/firestore';
-import { useDoc, useFirebase, useUser } from '@/firebase';
+import { useDoc, useFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useMemo } from 'react';
 
 export interface UserProfile {
@@ -27,10 +27,14 @@ export function useUserProfile() {
     if (!profileRef) {
       throw new Error("User profile reference is not available.");
     }
-    // Non-blocking update
+    // Non-blocking update with contextual error handling
     setDoc(profileRef, newProfileData, { merge: true }).catch(err => {
-      console.error("Failed to update profile", err);
-      // Here you could emit a global error or show a toast
+      const permissionError = new FirestorePermissionError({
+          path: profileRef.path,
+          operation: 'update',
+          requestResourceData: newProfileData,
+      });
+      errorEmitter.emit('permission-error', permissionError);
     });
   };
 
