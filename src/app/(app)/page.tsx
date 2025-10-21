@@ -8,16 +8,10 @@ import { Landmark, LineChart, Wallet, ArrowRightLeft, Lightbulb, Coins } from "l
 
 const tools = [
   {
-    icon: Landmark,
-    href: "/loans",
-    title: "Loan Calculator",
-    description: "Plan your loan repayments by calculating your EMI or loan tenure.",
-  },
-  {
-    icon: LineChart,
-    href: "/sip-calculator",
-    title: "SIP Calculator",
-    description: "Learn about SIPs and see your potential returns on investments.",
+    icon: Coins,
+    href: "/budget",
+    title: "Budget Tracker",
+    description: "Manage your income, EMIs, and expenses to see your remaining balance.",
   },
   {
     icon: Wallet,
@@ -32,16 +26,22 @@ const tools = [
     description: "Get AI-powered tips and a visual breakdown of your finances.",
   },
   {
+    icon: Landmark,
+    href: "/loans",
+    title: "Loan Calculator",
+    description: "Plan your loan repayments by calculating your EMI or loan tenure.",
+  },
+  {
+    icon: LineChart,
+    href: "/sip-calculator",
+    title: "SIP Calculator",
+    description: "Learn about SIPs and see your potential returns on investments.",
+  },
+  {
     icon: ArrowRightLeft,
     href: "/exchange",
     title: "Currency Exchange",
     description: "Get real-time exchange rates and convert currencies using AI.",
-  },
-    {
-    icon: Coins,
-    href: "/budget",
-    title: "Budget Tracker",
-    description: "Manage your income, EMIs, and expenses to see your remaining balance.",
   },
 ];
 
