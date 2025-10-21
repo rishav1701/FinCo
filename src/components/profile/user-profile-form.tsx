@@ -84,10 +84,7 @@ export function UserProfileForm() {
         title: "Profile Saved",
         description: "Your preferences have been saved successfully.",
       });
-      // If it was a new user, redirect to dashboard after saving.
-      if (isNewUser) {
-        router.push('/');
-      }
+      router.push('/');
     } catch (error) {
       toast({
         variant: "destructive",
