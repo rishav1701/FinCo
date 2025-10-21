@@ -1,0 +1,98 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarInset,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { AppLogo } from "@/components/app-logo";
+import {
+  LayoutDashboard,
+  Landmark,
+  PiggyBank,
+  LineChart,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+const navItems = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/loans", label: "Loan Calculator", icon: Landmark },
+  { href: "/deposits", label: "Deposit Calculator", icon: PiggyBank },
+  { href: "/sip-calculator", label: "SIP Calculator", icon: LineChart },
+  { href: "/investments", label: "Investment Trends", icon: TrendingUp },
+  { href: "/savings-plan", label: "Savings Planner", icon: Wallet },
+];
+
+const pageTitles: { [key: string]: string } = {
+  "/": "Dashboard",
+  "/loans": "Loan Calculator",
+  "/deposits": "Deposit Calculator",
+  "/sip-calculator": "SIP Calculator",
+  "/investments": "Investment Trends",
+  "/savings-plan": "Savings Planner",
+};
+
+export default function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const title = pageTitles[pathname] || "FinEasy";
+
+  return (
+    <SidebarProvider>
+      <Sidebar
+        collapsible="icon"
+        className="border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
+      >
+        <SidebarHeader>
+          <Link href="/">
+            <AppLogo className="text-sidebar-foreground" />
+          </Link>
+        </SidebarHeader>
+        <SidebarContent asChild>
+          <ScrollArea>
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href}
+                    tooltip={item.label}
+                  >
+                    <Link href={item.href}>
+                      <item.icon />
+                      <span className="font-headline">{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </ScrollArea>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 sm:px-6">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="md:hidden" />
+            <h1 className="text-xl font-semibold font-headline">{title}</h1>
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto">
+          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

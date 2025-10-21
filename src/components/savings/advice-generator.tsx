@@ -1,0 +1,136 @@
+"use client";
+
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { getPersonalizedSavingsAdvice, PersonalizedSavingsAdviceInput } from "@/ai/flows/personalized-savings-advice";
+
+import { Button } from "@/components/ui/button";
+import { CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Sparkles } from "lucide-react";
+
+const formSchema = z.object({
+  income: z.coerce.number().min(0, "Income must be a positive number."),
+  expenses: z.coerce.number().min(0, "Expenses must be a positive number."),
+  savingsGoals: z.string().min(10, "Please describe your savings goals in a bit more detail."),
+});
+
+export function AdviceGenerator() {
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      income: 5000,
+      expenses: 3500,
+      savingsGoals: "I want to save for a down payment on a house in 5 years.",
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoading(true);
+    setResult(null);
+    try {
+      const adviceInput: PersonalizedSavingsAdviceInput = values;
+      const response = await getPersonalizedSavingsAdvice(adviceInput);
+      setResult(response.advice);
+    } catch (error) {
+      console.error(error);
+      setResult("Sorry, I couldn't generate advice at the moment. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="income"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Monthly Income ($)</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="e.g., 5000" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="expenses"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Monthly Expenses ($)</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="e.g., 3500" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="savingsGoals"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Your Savings Goals</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="e.g., Save for a car, vacation, or retirement"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    The more detail you provide, the better the advice.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+          <CardFooter className="flex-col items-start gap-4">
+            <Button type="submit" disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Generating Advice...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Get Advice
+                </>
+              )}
+            </Button>
+            {result && (
+              <div className="p-4 bg-muted/50 rounded-lg border w-full">
+                <h3 className="font-semibold mb-2 font-headline">Your Personalized Advice:</h3>
+                <p className="text-sm whitespace-pre-wrap">{result}</p>
+              </div>
+            )}
+          </CardFooter>
+        </form>
+      </Form>
+    </>
+  );
+}
