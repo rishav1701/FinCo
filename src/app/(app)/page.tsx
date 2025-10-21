@@ -10,7 +10,7 @@ const tools = [
   {
     icon: Coins,
     href: "/budget",
-    title: "Budget Tracker",
+    title: "Total Budget",
     description: "Manage your income, EMIs, and expenses to see your remaining balance.",
   },
   {

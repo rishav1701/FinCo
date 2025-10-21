@@ -37,7 +37,7 @@ import { Loader2 } from "lucide-react";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/budget", label: "Budget Tracker", icon: Coins },
+  { href: "/budget", label: "Total Budget", icon: Coins },
   { href: "/savings-plan", label: "Savings Planner", icon: Wallet },
   { href: "/savings-advice", label: "Savings Advice", icon: Lightbulb },
   { href: "/loans", label: "Loan Calculator", icon: Landmark },
@@ -54,7 +54,7 @@ const pageTitles: { [key: string]: string } = {
   "/savings-plan": "Savings Planner",
   "/savings-advice": "Savings Advice & Analysis",
   "/exchange": "Currency Exchange",
-  "/budget": "Budget Tracker",
+  "/budget": "Total Budget",
   "/profile": "User Profile",
 };
 
