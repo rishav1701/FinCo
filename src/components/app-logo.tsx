@@ -33,7 +33,7 @@ export function AppLogo({ className }: { className?: string }) {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="font-headline">FinEasy</span>
+      <span className="font-headline">finCo</span>
     </div>
   );
 }

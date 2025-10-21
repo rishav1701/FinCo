@@ -51,7 +51,7 @@ const pageTitles: { [key: string]: string } = {
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const title = pageTitles[pathname] || "FinEasy";
+  const title = pageTitles[pathname] || "finCo";
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
 
