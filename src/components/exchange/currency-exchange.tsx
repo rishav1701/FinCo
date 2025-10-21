@@ -31,8 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Sparkles, ArrowRightLeft } from "lucide-react";
-
-const currencies = ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "INR"];
+import { currencies } from "@/lib/currencies";
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Amount must be positive."),
@@ -78,6 +77,14 @@ export function CurrencyExchange() {
     }
   }
 
+  const formatCurrency = (value: number, currencyCode: string) => {
+    return new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: currencyCode,
+      currencyDisplay: 'symbol' 
+    }).format(value);
+  }
+
   return (
     <Card className="shadow-lg">
       <CardHeader>
@@ -115,9 +122,9 @@ export function CurrencyExchange() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {currencies.map((currency) => (
-                        <SelectItem key={currency} value={currency}>
-                          {currency}
+                      {currencies.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.code} - {c.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -139,9 +146,9 @@ export function CurrencyExchange() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {currencies.map((currency) => (
-                        <SelectItem key={currency} value={currency}>
-                          {currency}
+                      {currencies.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.code} - {c.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -175,7 +182,7 @@ export function CurrencyExchange() {
               Exchange Rate: 1 {form.getValues("fromCurrency")} = {result.rate.toFixed(4)} {form.getValues("toCurrency")}
             </p>
             <p className="text-2xl font-bold">
-              {new Intl.NumberFormat('en-US', { style: 'currency', currency: form.getValues("toCurrency") }).format(result.convertedAmount)}
+              {formatCurrency(result.convertedAmount, form.getValues("toCurrency"))}
             </p>
           </div>
         </CardContent>

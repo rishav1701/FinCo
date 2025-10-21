@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Calculator, Target } from "lucide-react";
+import { currencies, getCurrencySymbol } from "@/lib/currencies";
 
 const formSchema = z.object({
   goalAmount: z.coerce.number().positive("Goal amount must be positive."),
@@ -75,7 +76,13 @@ export function SavingsPlanner() {
     setResult({ requiredMonthly, requiredWeekly, requiredDaily });
   }
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(value);
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: currency,
+      currencyDisplay: 'symbol'
+    }).format(value);
+  }
 
   return (
     <Card className="shadow-lg">
@@ -114,10 +121,9 @@ export function SavingsPlanner() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="USD">USD</SelectItem>
-                      <SelectItem value="EUR">EUR</SelectItem>
-                      <SelectItem value="GBP">GBP</SelectItem>
-                      <SelectItem value="INR">INR</SelectItem>
+                      {currencies.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

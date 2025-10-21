@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { currencies, getCurrencySymbol } from "@/lib/currencies";
 
 const formSchema = z.object({
   investmentAmount: z.coerce.number().positive("Amount must be positive."),
@@ -77,7 +78,13 @@ export function SIPCalculator() {
     }
   }
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(value);
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: currency,
+      currencyDisplay: 'symbol'
+    }).format(value);
+  }
 
   return (
     <Card className="shadow-lg">
@@ -117,10 +124,9 @@ export function SIPCalculator() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="USD">USD</SelectItem>
-                          <SelectItem value="EUR">EUR</SelectItem>
-                          <SelectItem value="GBP">GBP</SelectItem>
-                          <SelectItem value="INR">INR</SelectItem>
+                          {currencies.map((c) => (
+                            <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     <FormMessage />

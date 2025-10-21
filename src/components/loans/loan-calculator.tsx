@@ -31,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Calculator, Clock, Repeat } from "lucide-react";
+import { Calculator } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
+import { currencies, getCurrencySymbol } from "@/lib/currencies";
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Loan amount must be positive."),
@@ -50,6 +50,7 @@ const formSchema = z.object({
   currency: z.string().default("USD"),
   loanType: z.string().default("personal"),
   moratorium: z.coerce.number().min(0).int().optional(),
+  courseDuration: z.coerce.number().min(0).int().optional(),
   monthlyPayment: z.coerce.number().positive("Monthly payment must be positive.").optional(),
 });
 
@@ -80,19 +81,27 @@ export function LoanCalculator() {
       currency: "USD",
       loanType: "personal",
       moratorium: 0,
+      courseDuration: 0,
     },
   });
 
   const loanType = form.watch("loanType");
-  const amount = form.watch("amount");
+  const courseDuration = form.watch("courseDuration");
+
+  useEffect(() => {
+    if (loanType === 'educational' && courseDuration && courseDuration > 0) {
+      form.setValue('moratorium', courseDuration * 12);
+    }
+  }, [courseDuration, loanType, form]);
+
 
   const handleTabChange = (value: string) => {
     setCalculationMode(value as "term" | "payment");
     setResult(null);
     if (value === "term") {
-      form.reset({ ...form.getValues(), monthlyPayment: undefined });
+      form.reset({ ...form.getValues(), monthlyPayment: undefined, term: form.getValues().term || 10 });
     } else {
-      form.reset({ ...form.getValues(), term: undefined });
+      form.reset({ ...form.getValues(), term: undefined, monthlyPayment: form.getValues().monthlyPayment || undefined});
     }
   };
 
@@ -104,14 +113,17 @@ export function LoanCalculator() {
     const monthlyRate = annualRate / 12;
     
     // Educational Loan Moratorium Logic
-    if (values.loanType === "educational" && values.moratorium && values.moratorium > 0) {
-      const moratoriumInterest = principal * annualRate * (values.moratorium / 12);
-      principal += moratoriumInterest;
+    let moratoriumPeriod = 0;
+    if (values.loanType === "educational") {
+        moratoriumPeriod = values.moratorium || 0;
+        if (moratoriumPeriod > 0) {
+            const moratoriumInterest = principal * annualRate * (moratoriumPeriod / 12);
+            principal += moratoriumInterest;
+        }
     }
 
     if (calculationMode === 'term' && values.term) {
         const numberOfPayments = values.term * 12;
-
         const monthlyPayment =
         (principal * monthlyRate) /
         (1 - Math.pow(1 + monthlyRate, -numberOfPayments));
@@ -122,21 +134,21 @@ export function LoanCalculator() {
         let balance = principal;
         const schedule = [];
         for (let i = 1; i <= numberOfPayments; i++) {
-        const interestForMonth = balance * monthlyRate;
-        const principalForMonth = monthlyPayment - interestForMonth;
-        balance -= principalForMonth;
-        schedule.push({
-            month: i,
-            principal: principalForMonth,
-            interest: interestForMonth,
-            remainingBalance: balance > 0 ? balance : 0,
-        });
+            const interestForMonth = balance * monthlyRate;
+            const principalForMonth = monthlyPayment - interestForMonth;
+            balance -= principalForMonth;
+            schedule.push({
+                month: i,
+                principal: principalForMonth,
+                interest: interestForMonth,
+                remainingBalance: balance > 0 ? balance : 0,
+            });
         }
         setResult({ monthlyPayment, totalPayment, totalInterest, schedule });
 
     } else if (calculationMode === 'payment' && values.monthlyPayment) {
         if (values.monthlyPayment <= principal * monthlyRate) {
-            form.setError("monthlyPayment", { message: "Payment must be greater than monthly interest."});
+            form.setError("monthlyPayment", { message: "Payment must be > monthly interest."});
             setResult(null);
             return;
         }
@@ -151,30 +163,38 @@ export function LoanCalculator() {
         const schedule = [];
         for (let i = 1; i <= termInMonths; i++) {
             const interestForMonth = balance * monthlyRate;
-            const principalForMonth = values.monthlyPayment - interestForMonth;
+            let principalForMonth = values.monthlyPayment - interestForMonth;
             balance -= principalForMonth;
+
             if (balance < 0) {
-                // Adjust final payment
-                schedule.push({
-                    month: i,
-                    principal: principalForMonth + balance,
-                    interest: interestForMonth,
-                    remainingBalance: 0,
-                });
-                break;
+                principalForMonth += balance;
+                balance = 0;
             }
+
             schedule.push({
                 month: i,
                 principal: principalForMonth,
                 interest: interestForMonth,
                 remainingBalance: balance,
             });
+
+             if (balance <= 0) {
+                break;
+            }
         }
-        setResult({ termInMonths, totalPayment, totalInterest, schedule });
+        const finalTotalPayment = schedule.reduce((acc, row) => acc + row.principal + row.interest, 0);
+
+        setResult({ termInMonths: schedule.length, totalPayment: finalTotalPayment, totalInterest: finalTotalPayment - values.amount, schedule });
     }
   }
   
-  const formatCurrency = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency }).format(value);
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', { 
+        style: 'currency', 
+        currency: currency,
+        currencyDisplay: 'symbol'
+    }).format(value);
+  }
 
   return (
     <Card className="shadow-lg">
@@ -218,10 +238,9 @@ export function LoanCalculator() {
                         </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="EUR">EUR</SelectItem>
-                        <SelectItem value="GBP">GBP</SelectItem>
-                        <SelectItem value="INR">INR</SelectItem>
+                        {currencies.map((c) => (
+                           <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
+                        ))}
                         </SelectContent>
                     </Select>
                     <FormMessage />
@@ -296,6 +315,20 @@ export function LoanCalculator() {
                 )}
                
                 {loanType === "educational" && (
+                    <>
+                    <FormField
+                        control={form.control}
+                        name="courseDuration"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Course Duration (Years)</FormLabel>
+                            <FormControl>
+                            <Input type="number" placeholder="e.g., 4" {...field} value={field.value || ''} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
                     <FormField
                         control={form.control}
                         name="moratorium"
@@ -303,12 +336,13 @@ export function LoanCalculator() {
                         <FormItem>
                             <FormLabel>Moratorium Period (Months)</FormLabel>
                             <FormControl>
-                            <Input type="number" placeholder="e.g., 6" {...field} value={field.value || ''} />
+                            <Input type="number" placeholder="e.g., 48" {...field} value={field.value || ''} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                         )}
                     />
+                    </>
                 )}
             </CardContent>
             <CardFooter>
