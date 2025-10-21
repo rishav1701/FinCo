@@ -1,0 +1,67 @@
+/**
+ * @fileoverview Firestore Security Rules for FinEasy User Profiles
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model, where each user can only access their own profile data.
+ *
+ * Data Structure:
+ * User profile data is stored under the `/users/{userId}/profile` path.
+ *
+ * Key Security Decisions:
+ * - Users can only create, read, update, and delete their own profile.
+ * - Listing all profiles is not allowed.
+ * - The `id` field in the `UserProfile` document must match the `userId` in the path, enforcing data consistency.
+ *
+ * Denormalization for Authorization:
+ * The `id` field inside the `UserProfile` document is used to ensure that it matches the `userId` in the document path. This avoids potentially costly `get()` operations to validate ownership.
+ * This approach requires the client to send the correct `id` field on creation, and prevents changes to the `id` field on update.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Secures the `/users/{userId}/profile` path to allow only the owner to manage their profile.
+     * @path /users/{userId}/profile
+     * @allow (create) - User with UID 'user123' creates a profile with id 'user123'.
+     *   request.auth.uid == 'user123' && request.resource.data.id == 'user123'
+     * @allow (get) - User with UID 'user123' reads their own profile at /users/user123/profile.
+     *   request.auth.uid == 'user123'
+     * @allow (update) - User with UID 'user123' updates their profile at /users/user123/profile.
+     *   request.auth.uid == 'user123'
+     * @allow (delete) - User with UID 'user123' deletes their profile at /users/user123/profile.
+     *   request.auth.uid == 'user123'
+     * @deny (create) - User with UID 'user456' attempts to create a profile for user 'user123'.
+     *   request.auth.uid == 'user456' && request.resource.data.id == 'user123'
+     * @deny (get) - User with UID 'user456' attempts to read the profile at /users/user123/profile.
+     *   request.auth.uid == 'user456'
+     * @principle Enforces document ownership for all operations. Validates relational integrity.
+     */
+    match /users/{userId}/profile {
+      // Helper function to check if the request is made by the owner
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Helper function to check if the request is made by an existing owner
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Allows a user to read their own profile.
+      allow get: if isOwner(userId);
+
+      // Denies listing profiles.
+      allow list: if false;
+
+      // Allows a user to create their own profile, enforcing that the profile `id` matches their `userId`.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+
+      // Allows a user to update their own profile, ensuring the user exists and id remains same.
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // Allows a user to delete their own profile if it exists.
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
