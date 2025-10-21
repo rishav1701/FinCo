@@ -23,22 +23,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Calculator, Loader2, Target } from "lucide-react";
-import { currencies } from "@/lib/currencies";
 import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
   goalAmount: z.coerce.number().positive("Goal amount must be positive."),
   currentSavings: z.coerce.number().min(0, "Current savings cannot be negative.").default(0),
   years: z.coerce.number().positive("Number of years must be positive.").int(),
-  currency: z.string().default("USD"),
 });
 
 type SavingsResult = {
@@ -57,17 +48,10 @@ export function SavingsPlanner() {
       goalAmount: 20000,
       currentSavings: 1000,
       years: 3,
-      currency: "USD",
     },
   });
 
-  useEffect(() => {
-    if (profile) {
-      form.setValue("currency", profile.preferredCurrency || "USD");
-    }
-  }, [profile, form]);
-
-  const currency = form.watch("currency");
+  const currency = profile?.preferredCurrency || 'USD';
   const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
 
   function onSubmit(values: z.infer<typeof formSchema>) {
@@ -119,32 +103,10 @@ export function SavingsPlanner() {
               name="goalAmount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Savings Goal</FormLabel>
+                  <FormLabel>Savings Goal ({currency})</FormLabel>
                   <FormControl>
                     <Input type="number" {...field} />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="currency"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Currency</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a currency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {currencies.map((c) => (
-                        <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -154,7 +116,7 @@ export function SavingsPlanner() {
               name="currentSavings"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Current Savings</FormLabel>
+                  <FormLabel>Current Savings ({currency})</FormLabel>
                   <FormControl>
                     <Input type="number" {...field} />
                   </FormControl>
@@ -213,5 +175,3 @@ export function SavingsPlanner() {
     </Card>
   );
 }
-
-    

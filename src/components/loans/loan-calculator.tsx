@@ -42,14 +42,12 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { currencies } from "@/lib/currencies";
 import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Loan amount must be positive."),
   rate: z.coerce.number().positive("Interest rate must be positive.").max(100),
   term: z.coerce.number().positive("Loan term must be positive.").int().optional(),
-  currency: z.string().default("USD"),
   loanType: z.string().default("personal"),
   moratorium: z.coerce.number().min(0).int().optional(),
   courseDuration: z.coerce.number().min(0).int().optional(),
@@ -80,20 +78,13 @@ export function LoanCalculator() {
       amount: 100000,
       rate: 5,
       term: 10,
-      currency: "USD",
       loanType: "personal",
       moratorium: 0,
       courseDuration: 0,
     },
   });
-
-  useEffect(() => {
-    if (profile) {
-      form.setValue("currency", profile.preferredCurrency || "USD");
-    }
-  }, [profile, form]);
   
-  const currency = form.watch("currency");
+  const currency = profile?.preferredCurrency || 'USD';
   const loanType = form.watch("loanType");
   const courseDuration = form.watch("courseDuration");
   const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
@@ -234,32 +225,10 @@ export function LoanCalculator() {
                 name="amount"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Loan Amount</FormLabel>
+                    <FormLabel>Loan Amount ({currency})</FormLabel>
                     <FormControl>
                         <Input type="number" {...field} />
                     </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Currency</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a currency" />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                        {currencies.map((c) => (
-                           <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
-                        ))}
-                        </SelectContent>
-                    </Select>
                     <FormMessage />
                     </FormItem>
                 )}
@@ -277,6 +246,7 @@ export function LoanCalculator() {
                     </FormItem>
                 )}
                 />
+                
                 <FormField
                     control={form.control}
                     name="loanType"
@@ -321,7 +291,7 @@ export function LoanCalculator() {
                         name="monthlyPayment"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Desired Monthly Payment</FormLabel>
+                            <FormLabel>Desired Monthly Payment ({currency})</FormLabel>
                             <FormControl>
                                 <Input type="number" {...field} value={field.value || ''} />
                             </FormControl>
@@ -447,5 +417,3 @@ export function LoanCalculator() {
     </Card>
   );
 }
-
-    

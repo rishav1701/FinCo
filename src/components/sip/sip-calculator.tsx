@@ -36,7 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { currencies } from "@/lib/currencies";
 import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
@@ -44,7 +43,6 @@ const formSchema = z.object({
   investmentFrequency: z.string().default("monthly"),
   expectedRateOfReturn: z.coerce.number().positive("Rate must be positive.").max(100),
   investmentDuration: z.coerce.number().positive("Duration must be positive.").int(),
-  currency: z.string().default("USD"),
 });
 
 export function SIPCalculator() {
@@ -60,17 +58,10 @@ export function SIPCalculator() {
       investmentFrequency: "monthly",
       expectedRateOfReturn: 12,
       investmentDuration: 10,
-      currency: "USD",
     },
   });
   
-  useEffect(() => {
-    if (profile) {
-      form.setValue("currency", profile.preferredCurrency || "USD");
-    }
-  }, [profile, form]);
-
-  const currency = form.watch("currency");
+  const currency = profile?.preferredCurrency || 'USD';
   const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -122,32 +113,10 @@ export function SIPCalculator() {
                 name="investmentAmount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Investment Amount</FormLabel>
+                    <FormLabel>Investment Amount ({currency})</FormLabel>
                     <FormControl>
                       <Input type="number" {...field} />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Currency</FormLabel>
-                     <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select currency" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {currencies.map((c) => (
-                            <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -250,5 +219,3 @@ export function SIPCalculator() {
     </Card>
   );
 }
-
-    

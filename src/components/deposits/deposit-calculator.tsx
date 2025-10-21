@@ -33,14 +33,6 @@ import {
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calculator, Loader2 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { currencies } from "@/lib/currencies";
 import { useUserProfile } from "@/hooks/use-user-profile";
 
 const formSchema = z.object({
@@ -48,7 +40,6 @@ const formSchema = z.object({
   rate: z.coerce.number().positive("Interest rate must be positive.").max(100),
   term: z.coerce.number().positive("Term must be positive.").int(),
   compoundFrequency: z.coerce.number().positive().int().default(12),
-  currency: z.string().default("USD"),
 });
 
 type DepositResult = {
@@ -71,17 +62,10 @@ export function DepositCalculator() {
       principal: 10000,
       rate: 4,
       term: 5,
-      currency: "USD",
     },
   });
 
-  useEffect(() => {
-    if (profile) {
-      form.setValue("currency", profile.preferredCurrency || "USD");
-    }
-  }, [profile, form]);
-
-  const currency = form.watch("currency");
+  const currency = profile?.preferredCurrency || 'USD';
   const numberingSystem = profile?.preferredNumberSystem === 'Indian' ? 'en-IN' : 'en-US';
 
   function onSubmit(values: z.infer<typeof formSchema>) {
@@ -139,43 +123,19 @@ export function DepositCalculator() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="grid gap-6 md:grid-cols-2">
-            <div className="md:col-span-2 grid gap-6 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="principal"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Initial Deposit</FormLabel>
-                    <FormControl>
-                      <Input type="number" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Currency</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a currency" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {currencies.map((c) => (
-                           <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="principal"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Initial Deposit ({currency})</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="rate"
@@ -258,5 +218,3 @@ export function DepositCalculator() {
     </Card>
   );
 }
-
-    
