@@ -2,8 +2,7 @@
 'use client';
 
 import { doc, setDoc } from 'firebase/firestore';
-import { useDoc, useFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { useMemo } from 'react';
+import { useFirebase, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase } from '@/firebase';
 
 export interface UserProfile {
   firstName: string;
@@ -16,12 +15,12 @@ export function useUserProfile() {
   const { firestore } = useFirebase();
   const { user, isUserLoading } = useUser();
 
-  const profileRef = useMemo(() => {
+  const profileRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
 
-  const { data: profile, isLoading: isProfileLoading, error } = useDoc<UserProfile>(profileRef);
+  const { data: profile, isLoading: isProfileLoading, error, ...rest } = useDoc<UserProfile>(profileRef);
 
   const updateProfile = async (newProfileData: Partial<UserProfile>) => {
     if (!profileRef) {
@@ -43,5 +42,9 @@ export function useUserProfile() {
     loading: isUserLoading || isProfileLoading,
     error,
     updateProfile,
+    ...rest
   };
 }
+
+
+import { useDoc } from '@/firebase';

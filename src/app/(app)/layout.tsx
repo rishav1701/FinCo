@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   SidebarProvider,
@@ -30,6 +30,8 @@ import { FirebaseClientProvider, useAuth, useUser } from "@/firebase";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 import { useEffect } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useUserProfile } from "@/hooks/use-user-profile";
+import { Loader2 } from "lucide-react";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -54,8 +56,10 @@ const pageTitles: { [key: string]: string } = {
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const title = pageTitles[pathname] || "finCo";
   const { user, isUserLoading } = useUser();
+  const { profile, loading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
 
   useEffect(() => {
@@ -63,6 +67,32 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
       initiateAnonymousSignIn(auth);
     }
   }, [user, isUserLoading, auth]);
+
+  useEffect(() => {
+    // If profile is loaded and user exists but there's no first name,
+    // and we are not on the profile page, redirect to profile page.
+    if (!isProfileLoading && user && !profile?.firstName && pathname !== '/profile') {
+      router.push('/profile');
+    }
+  }, [isProfileLoading, user, profile, pathname, router]);
+
+  if (isUserLoading || isProfileLoading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  // Don't render the main layout if we are about to redirect.
+  // This prevents a flash of the old page.
+  if (!profile?.firstName && pathname !== '/profile') {
+    return (
+       <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -102,7 +132,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 <Link href="/profile">
                   <Avatar className="w-8 h-8">
                      <AvatarFallback>
-                        <User />
+                        {profile?.firstName ? profile.firstName.charAt(0).toUpperCase() : <User />}
                       </AvatarFallback>
                   </Avatar>
                   <span className="font-headline">Profile</span>
