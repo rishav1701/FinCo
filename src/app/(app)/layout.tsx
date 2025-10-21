@@ -19,7 +19,6 @@ import {
   Landmark,
   PiggyBank,
   LineChart,
-  TrendingUp,
   Wallet,
   ArrowRightLeft,
   GraduationCap,
@@ -31,7 +30,6 @@ const navItems = [
   { href: "/loans", label: "Loan Calculator", icon: Landmark },
   { href: "/deposits", label: "Deposit Calculator", icon: PiggyBank },
   { href: "/sip-calculator", label: "SIP Calculator", icon: LineChart },
-  { href: "/investments", label: "Investment Trends", icon: TrendingUp },
   { href: "/savings-plan", label: "Savings Planner", icon: Wallet },
   { href: "/exchange", label: "Currency Exchange", icon: ArrowRightLeft },
 ];
@@ -41,7 +39,6 @@ const pageTitles: { [key: string]: string } = {
   "/loans": "Loan Calculator",
   "/deposits": "Deposit Calculator",
   "/sip-calculator": "SIP Calculator",
-  "/investments": "Investment Trends",
   "/savings-plan": "Savings Planner",
   "/exchange": "Currency Exchange",
 };
