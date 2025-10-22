@@ -78,7 +78,7 @@ export default function DashboardPage() {
             </CardContent>
             <CardContent>
               <Button asChild className="w-full">
-                <Link href={tool.href}>Open Tool</Link>
+                <Link href={tool.href}>Open</Link>
               </Button>
             </CardContent>
           </Card>
