@@ -121,6 +121,34 @@
         }
       },
       "required": ["monthlyIncome", "emis", "dailyExpenses"]
+    },
+    "MonthlySummary": {
+      "title": "MonthlySummary",
+      "type": "object",
+      "description": "Represents a summary of a user's finances for a specific month.",
+      "properties": {
+        "year": {
+          "type": "number",
+          "description": "The year of the summary."
+        },
+        "month": {
+          "type": "number",
+          "description": "The month of the summary (0-11)."
+        },
+        "totalIncome": {
+          "type": "number",
+          "description": "The total income for the month."
+        },
+        "totalExpenses": {
+          "type": "number",
+          "description": "The total expenses for the month."
+        },
+        "amountSaved": {
+          "type": "number",
+          "description": "The amount saved for the month."
+        }
+      },
+      "required": ["year", "month", "totalIncome", "totalExpenses", "amountSaved"]
     }
   },
   "auth": {
@@ -140,6 +168,12 @@
         "$ref": "#/entities/Budget"
       },
       "description": "Stores user's budget data."
+    },
+    "/users/{userId}/monthlySummaries/{summaryId}": {
+      "schema": {
+        "$ref": "#/entities/MonthlySummary"
+      },
+      "description": "Stores user's historical monthly financial summaries."
     }
   }
 }

@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Landmark, LineChart, Wallet, ArrowRightLeft, Lightbulb, Coins } from "lucide-react";
+import { Landmark, LineChart, Wallet, ArrowRightLeft, Lightbulb, Coins, AreaChart } from "lucide-react";
 
 const tools = [
   {
@@ -24,6 +25,12 @@ const tools = [
     href: "/savings-advice",
     title: "Savings Advice",
     description: "Get AI-powered tips and a visual breakdown of your finances.",
+  },
+  {
+    icon: AreaChart,
+    href: "/monthly-reports",
+    title: "Monthly Reports",
+    description: "View a chart of your monthly income, expenses, and savings.",
   },
   {
     icon: Landmark,

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { collection, doc, setDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, arrayUnion, arrayRemove, addDoc } from 'firebase/firestore';
 import { useFirebase, useUser, errorEmitter, FirestorePermissionError, useMemoFirebase } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemo, useEffect } from 'react';
@@ -34,6 +34,14 @@ export interface Budget {
   lastMonthCarryOver?: number;
 }
 
+export interface MonthlySummary {
+    year: number;
+    month: number;
+    totalIncome: number;
+    totalExpenses: number;
+    amountSaved: number;
+}
+
 export function useBudget() {
   const { firestore } = useFirebase();
   const { user, isUserLoading } = useUser();
@@ -57,28 +65,64 @@ export function useBudget() {
   }, [budgets]);
 
   useEffect(() => {
-    if (!budget || !budget.id || !budgetCollectionRef) return;
+    if (!budget || !budget.id || !budgetCollectionRef || !user || !firestore) return;
 
     const today = new Date();
     const lastRollover = budget.lastRolloverDate ? new Date(budget.lastRolloverDate) : new Date(0);
     
     // Check if it's a new month since the last rollover
     if (today.getFullYear() > lastRollover.getFullYear() || today.getMonth() > lastRollover.getMonth()) {
-        const prevMonth = new Date(today.getFullYear(), today.getMonth() -1, 1);
+        const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0); // Last day of previous month
         const prevMonthYear = prevMonth.getFullYear();
         const prevMonthMonth = prevMonth.getMonth();
 
         const totalEmis = budget.emis?.reduce((acc, emi) => acc + emi.amount, 0) || 0;
 
-        const prevMonthExpenses = budget.dailyExpenses
+        const prevMonthDailyExpenses = budget.dailyExpenses
             ?.filter(expense => {
                 const expenseDate = new Date(expense.date);
                 return expenseDate.getFullYear() === prevMonthYear && expenseDate.getMonth() === prevMonthMonth;
             })
             .reduce((acc, expense) => acc + expense.amount, 0) || 0;
         
-        const previousMonthIncome = (budget.monthlyIncome || 0) + (budget.lastMonthCarryOver || 0);
-        const prevMonthRemaining = previousMonthIncome - (totalEmis + prevMonthExpenses);
+        const prevMonthTotalExpenses = totalEmis + prevMonthDailyExpenses;
+
+        const monthlyRecurringIncome = budget.otherIncome
+            ?.filter(income => income.type === 'monthly')
+            .reduce((acc, income) => acc + income.amount, 0) || 0;
+
+        const oneTimeIncomePrevMonth = budget.otherIncome
+            ?.filter(income => {
+                if (income.type !== 'one-time' || !income.date) return false;
+                const incomeDate = new Date(income.date);
+                return incomeDate.getFullYear() === prevMonthYear && incomeDate.getMonth() === prevMonthMonth;
+            })
+            .reduce((acc, income) => acc + income.amount, 0) || 0;
+        
+        const previousMonthTotalIncome = (budget.monthlyIncome || 0) + (budget.lastMonthCarryOver || 0) + monthlyRecurringIncome + oneTimeIncomePrevMonth;
+
+        const prevMonthRemaining = previousMonthTotalIncome - prevMonthTotalExpenses;
+        
+        // --- Create and save monthly summary ---
+        const summary: MonthlySummary = {
+            year: prevMonthYear,
+            month: prevMonthMonth,
+            totalIncome: previousMonthTotalIncome,
+            totalExpenses: prevMonthTotalExpenses,
+            amountSaved: prevMonthRemaining
+        };
+
+        const summariesColRef = collection(firestore, 'users', user.uid, 'monthlySummaries');
+        addDoc(summariesColRef, summary).catch(err => {
+             const permissionError = new FirestorePermissionError({
+                path: summariesColRef.path,
+                operation: 'create',
+                requestResourceData: summary,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
+        // --- End of summary logic ---
+
 
         const docRef = doc(budgetCollectionRef, budget.id);
         const updateData = {
@@ -96,7 +140,7 @@ export function useBudget() {
         });
     }
 
-  }, [budget, budgetCollectionRef]);
+  }, [budget, budgetCollectionRef, user, firestore]);
 
   const updateBudget = (newBudgetData: Partial<Omit<Budget, 'id' | 'dailyExpenses' | 'lastRolloverDate' | 'lastMonthCarryOver'>>) => {
     if (!budgetCollectionRef) {
