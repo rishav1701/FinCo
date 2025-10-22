@@ -25,7 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { useBudget, type Budget } from '@/hooks/use-budget';
+import { useBudget } from '@/hooks/use-budget';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Loader2, Save, Plus, Trash2 } from 'lucide-react';
 import { DailyExpenseTracker } from './daily-expense-tracker';
@@ -130,13 +130,13 @@ export function BudgetTracker() {
   return (
     <div className="grid md:grid-cols-2 gap-8">
        <div className="flex flex-col gap-8">
-        <Card className="shadow-lg">
-          <CardHeader>
-            <CardTitle className="font-headline">Income & EMIs</CardTitle>
-            <CardDescription>Manage your fixed monthly income and installment payments.</CardDescription>
-          </CardHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="font-headline">Income & EMIs</CardTitle>
+                <CardDescription>Manage your fixed monthly income and installment payments.</CardDescription>
+              </CardHeader>
               <CardContent className="space-y-6">
                 <FormField
                   control={form.control}
@@ -196,94 +196,88 @@ export function BudgetTracker() {
                   </div>
                 </div>
               </CardContent>
+            </Card>
+
+            <Card className="shadow-lg">
+              <CardHeader>
+                  <CardTitle className="font-headline">Other Income Sources</CardTitle>
+                  <CardDescription>Add recurring or one-time income you receive.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                  {otherIncomeFields.map((field, index) => (
+                      <div key={field.id} className="p-4 border rounded-md space-y-4">
+                          <div className="flex items-center gap-2">
+                              <FormField
+                                  control={form.control}
+                                  name={`otherIncome.${index}.name`}
+                                  render={({ field }) => (
+                                      <FormItem className="flex-grow">
+                                          <FormLabel className="sr-only">Income Source</FormLabel>
+                                          <FormControl><Input placeholder="e.g., Freelance Work" {...field} /></FormControl>
+                                          <FormMessage />
+                                      </FormItem>
+                                  )}
+                                  />
+                              <FormField
+                                  control={form.control}
+                                  name={`otherIncome.${index}.amount`}
+                                  render={({ field }) => (
+                                      <FormItem>
+                                          <FormLabel className="sr-only">Amount</FormLabel>
+                                          <FormControl><Input type="number" placeholder="Amount" {...field} className="w-32" /></FormControl>
+                                          <FormMessage />
+                                      </FormItem>
+                                  )}
+                                  />
+                              <Button type="button" variant="ghost" size="icon" onClick={() => removeOtherIncome(index)}>
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                          </div>
+                          <FormField
+                              control={form.control}
+                              name={`otherIncome.${index}.type`}
+                              render={({ field }) => (
+                                  <FormItem className="space-y-2">
+                                      <FormLabel className="text-sm">Income Type</FormLabel>
+                                      <FormControl>
+                                          <RadioGroup
+                                              onValueChange={field.onChange}
+                                              defaultValue={field.value}
+                                              className="flex gap-4"
+                                              >
+                                              <FormItem className="flex items-center space-x-2">
+                                                  <FormControl><RadioGroupItem value="monthly" id={`monthly-${index}`} /></FormControl>
+                                                  <FormLabel htmlFor={`monthly-${index}`} className="font-normal">Monthly Recurring</FormLabel>
+                                              </FormItem>
+                                              <FormItem className="flex items-center space-x-2">
+                                                  <FormControl><RadioGroupItem value="one-time" id={`one-time-${index}`} /></FormControl>
+                                                  <FormLabel htmlFor={`one-time-${index}`} className="font-normal">One-Time (This Month)</FormLabel>
+                                              </FormItem>
+                                          </RadioGroup>
+                                      </FormControl>
+                                  </FormItem>
+                              )}
+                              />
+                      </div>
+                  ))}
+                  <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendOtherIncome({ name: '', amount: 0, type: 'monthly' })}
+                      >
+                      <Plus className="mr-2 h-4 w-4" /> Add Income Source
+                  </Button>
+              </CardContent>
               <CardFooter>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                  Save Budget
-                </Button>
-              </CardFooter>
-            </form>
-          </Form>
-        </Card>
-        
-        <Card className="shadow-lg">
-            <CardHeader>
-                <CardTitle className="font-headline">Other Income Sources</CardTitle>
-                <CardDescription>Add recurring or one-time income you receive.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                 {otherIncomeFields.map((field, index) => (
-                    <div key={field.id} className="p-4 border rounded-md space-y-4">
-                        <div className="flex items-center gap-2">
-                             <FormField
-                                control={form.control}
-                                name={`otherIncome.${index}.name`}
-                                render={({ field }) => (
-                                    <FormItem className="flex-grow">
-                                        <FormLabel className="sr-only">Income Source</FormLabel>
-                                        <FormControl><Input placeholder="e.g., Freelance Work" {...field} /></FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                            <FormField
-                                control={form.control}
-                                name={`otherIncome.${index}.amount`}
-                                render={({ field }) => (
-                                    <FormItem>
-                                         <FormLabel className="sr-only">Amount</FormLabel>
-                                        <FormControl><Input type="number" placeholder="Amount" {...field} className="w-32" /></FormControl>
-                                         <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                            <Button type="button" variant="ghost" size="icon" onClick={() => removeOtherIncome(index)}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                        </div>
-                        <FormField
-                            control={form.control}
-                            name={`otherIncome.${index}.type`}
-                            render={({ field }) => (
-                                <FormItem className="space-y-2">
-                                     <FormLabel className="text-sm">Income Type</FormLabel>
-                                    <FormControl>
-                                        <RadioGroup
-                                            onValueChange={field.onChange}
-                                            defaultValue={field.value}
-                                            className="flex gap-4"
-                                            >
-                                            <FormItem className="flex items-center space-x-2">
-                                                <FormControl><RadioGroupItem value="monthly" id={`monthly-${index}`} /></FormControl>
-                                                <FormLabel htmlFor={`monthly-${index}`} className="font-normal">Monthly Recurring</FormLabel>
-                                            </FormItem>
-                                            <FormItem className="flex items-center space-x-2">
-                                                <FormControl><RadioGroupItem value="one-time" id={`one-time-${index}`} /></FormControl>
-                                                <FormLabel htmlFor={`one-time-${index}`} className="font-normal">One-Time (This Month)</FormLabel>
-                                            </FormItem>
-                                        </RadioGroup>
-                                    </FormControl>
-                                </FormItem>
-                            )}
-                            />
-                    </div>
-                 ))}
-                 <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => appendOtherIncome({ name: '', amount: 0, type: 'monthly' })}
-                    >
-                    <Plus className="mr-2 h-4 w-4" /> Add Income Source
-                </Button>
-            </CardContent>
-             <CardFooter>
-                <Button type="button" onClick={form.handleSubmit(onSubmit)} disabled={isSubmitting}>
-                  {isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                  Save Budget
-                </Button>
-              </CardFooter>
-        </Card>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Save Budget
+                  </Button>
+                </CardFooter>
+            </Card>
+          </form>
+        </Form>
       </div>
 
       <DailyExpenseTracker />
