@@ -2,29 +2,27 @@
  * @fileoverview Firestore Security Rules for FinEasy application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for both user profiles and budget data.
- * Only the authenticated user can read or write their own data.
+ * This ruleset enforces a strict user-ownership model for all data. Each user has exclusive access to their profile, budgets, and monthly summaries.
  *
  * Data Structure:
- * - `/users/{userId}`: Stores user profile information.
- * - `/users/{userId}/budgets/{budgetId}`: Stores individual user budget data.
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/budgets/{budgetId}: Stores individual budget documents for a user.
+ * - /users/{userId}/monthlySummaries/{summaryId}: Stores monthly financial summaries for a user.
  *
  * Key Security Decisions:
- * - User listing is disallowed to protect user privacy.
- * - All write operations are validated against the authenticated user's ID to prevent unauthorized access.
- * - Data schema is not strictly enforced beyond authorization to facilitate rapid prototyping.
+ * - Users can only access their own data.
+ * - Listing of users is disallowed.
+ * - No public data access is permitted.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces access control for user profile documents.
-     * @path /users/{userId}
-     * @allow (create) - Authenticated user creates their own profile.
-     * @allow (get, update, delete) - Authenticated user accesses their own profile.
-     * @deny (create) - Authenticated user attempts to create a profile with a different user ID.
-     * @deny (get, update, delete) - Authenticated user attempts to access another user's profile.
+     * @description Enforces access control for user profiles. Only the user can read and write their own profile.
+     * @path /databases/{database}/documents/users/{userId}
+     * @allow (get, create, update, delete) User with UID 'userId' can perform any operation on their profile.
+     * @deny (get, create, update, delete) User with UID different than 'userId' cannot perform any operation.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId} {
@@ -36,31 +34,23 @@ service cloud.firestore {
         return request.auth.uid == userId;
       }
 
-      // Allow the user to read their own profile data
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      
       allow get: if isSignedIn() && isOwner(userId);
-
-      // Protect against listing all users
       allow list: if false;
-
-      // Only allow creation if the authenticated user's ID matches the document ID
       allow create: if isSignedIn() && isOwner(userId);
-
-      // Only allow updates if the authenticated user's ID matches the document ID
-      allow update: if isSignedIn() && isOwner(userId);
-
-      // Only allow deletion if the authenticated user's ID matches the document ID
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces access control for budget documents within a user's profile.
-     * @path /users/{userId}/budgets/{budgetId}
-     * @allow (create) - Authenticated user creates a budget within their profile.
-     * @allow (get, update, delete) - Authenticated user accesses their own budget data.
-     * @allow (list) - Authenticated user lists the budgets within their profile.
-     * @deny (create) - Authenticated user attempts to create a budget within another user's profile.
-     * @deny (get, update, delete, list) - Authenticated user attempts to access another user's budget data.
-     * @principle Enforces document ownership for all operations within the user's data tree.
+     * @description Enforces access control for user budgets. Only the user can read and write their own budgets.
+     * @path /databases/{database}/documents/users/{userId}/budgets/{budgetId}
+     * @allow (get, create, update, delete) User with UID 'userId' can perform any operation on their budgets.
+     * @deny (get, create, update, delete) User with UID different than 'userId' cannot perform any operation.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/budgets/{budgetId} {
       function isSignedIn() {
@@ -71,20 +61,42 @@ service cloud.firestore {
         return request.auth.uid == userId;
       }
 
-      // Allow the user to read their own budget data
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
       allow get: if isSignedIn() && isOwner(userId);
-
-      // Allow the user to list their budgets
       allow list: if isSignedIn() && isOwner(userId);
-
-      // Only allow creation if the authenticated user's ID matches the parent document ID
       allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
 
-      // Only allow updates if the authenticated user's ID matches the parent document ID
-      allow update: if isSignedIn() && isOwner(userId);
+    /**
+     * @description Enforces access control for monthly summaries. Only the user can read and write their own monthly summaries.
+     * @path /databases/{database}/documents/users/{userId}/monthlySummaries/{summaryId}
+     * @allow (get, create, update, delete) User with UID 'userId' can perform any operation on their monthly summaries.
+     * @deny (get, create, update, delete) User with UID different than 'userId' cannot perform any operation.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/monthlySummaries/{summaryId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
 
-      // Only allow deletion if the authenticated user's ID matches the parent document ID
-      allow delete: if isSignedIn() && isOwner(userId);
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
   }
 }
