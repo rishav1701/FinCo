@@ -11,6 +11,13 @@ export interface EMI {
   amount: number;
 }
 
+export interface OtherIncome {
+    name: string;
+    amount: number;
+    type: 'monthly' | 'one-time';
+    date?: string; // ISO string, only for one-time
+}
+
 export interface DailyExpense {
     name: string;
     amount: number;
@@ -21,6 +28,7 @@ export interface Budget {
   id?: string;
   monthlyIncome: number;
   emis: EMI[];
+  otherIncome?: OtherIncome[];
   dailyExpenses?: DailyExpense[];
   lastRolloverDate?: string;
   lastMonthCarryOver?: number;
@@ -42,6 +50,7 @@ export function useBudget() {
     const rawBudget = budgets[0];
     return {
       ...rawBudget,
+      otherIncome: Array.isArray(rawBudget.otherIncome) ? rawBudget.otherIncome : [],
       dailyExpenses: Array.isArray(rawBudget.dailyExpenses) ? rawBudget.dailyExpenses : [],
       lastMonthCarryOver: rawBudget.lastMonthCarryOver || 0,
     };
@@ -99,7 +108,8 @@ export function useBudget() {
     const dataToSet = budget?.id 
         ? newBudgetData 
         : { 
-            ...newBudgetData, 
+            ...newBudgetData,
+            otherIncome: [],
             dailyExpenses: [], 
             lastMonthCarryOver: 0,
             lastRolloverDate: new Date().toISOString()

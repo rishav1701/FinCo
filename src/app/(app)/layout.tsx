@@ -76,11 +76,11 @@ function BalanceDisplay() {
   
   const remainingAmount = useMemo(() => {
     if (!budget) return 0;
-
-    const totalEmis = budget.emis?.reduce((acc, emi) => acc + emi.amount, 0) || 0;
     
     const today = new Date();
     const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    const totalEmis = budget.emis?.reduce((acc, emi) => acc + emi.amount, 0) || 0;
     
     const currentMonthExpenses = budget.dailyExpenses
         ?.filter(expense => new Date(expense.date) >= firstDayOfMonth)
@@ -88,7 +88,19 @@ function BalanceDisplay() {
 
     const totalMonthlyExpenses = totalEmis + currentMonthExpenses;
     
-    const currentMonthIncome = (budget.monthlyIncome || 0) + (budget.lastMonthCarryOver || 0);
+    const monthlyRecurringIncome = budget.otherIncome
+        ?.filter(income => income.type === 'monthly')
+        .reduce((acc, income) => acc + income.amount, 0) || 0;
+
+    const oneTimeIncomeThisMonth = budget.otherIncome
+        ?.filter(income => {
+            if (income.type !== 'one-time' || !income.date) return false;
+            const incomeDate = new Date(income.date);
+            return incomeDate.getFullYear() === today.getFullYear() && incomeDate.getMonth() === today.getMonth();
+        })
+        .reduce((acc, income) => acc + income.amount, 0) || 0;
+    
+    const currentMonthIncome = (budget.monthlyIncome || 0) + (budget.lastMonthCarryOver || 0) + monthlyRecurringIncome + oneTimeIncomeThisMonth;
     
     return currentMonthIncome - totalMonthlyExpenses;
   }, [budget]);

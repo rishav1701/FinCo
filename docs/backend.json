@@ -41,6 +41,34 @@
           "type": "number",
           "description": "The user's total monthly income."
         },
+        "otherIncome": {
+            "type": "array",
+            "description": "A list of other income sources, recurring or one-time.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "The name of the income source."
+                    },
+                    "amount": {
+                        "type": "number",
+                        "description": "The amount of income."
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": ["monthly", "one-time"],
+                        "description": "The frequency of the income."
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "The date for one-time income."
+                    }
+                },
+                "required": ["name", "amount", "type"]
+            }
+        },
         "emis": {
           "type": "array",
           "description": "A list of the user's Equated Monthly Installments (EMIs).",
