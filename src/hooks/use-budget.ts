@@ -158,6 +158,40 @@ export function useBudget() {
         errorEmitter.emit('permission-error', permissionError);
     });
   }
+  
+  const addOtherIncome = (income: OtherIncome) => {
+    if (!budget?.id || !budgetCollectionRef) {
+        throw new Error("Budget must be created before adding income.");
+    }
+    const docRef = doc(budgetCollectionRef, budget.id);
+    updateDoc(docRef, {
+        otherIncome: arrayUnion(income)
+    }).catch(err => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: { otherIncome: arrayUnion(income) },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+  };
+
+  const removeOtherIncome = (income: OtherIncome) => {
+     if (!budget?.id || !budgetCollectionRef) {
+        throw new Error("Budget not found.");
+    }
+    const docRef = doc(budgetCollectionRef, budget.id);
+    updateDoc(docRef, {
+        otherIncome: arrayRemove(income)
+    }).catch(err => {
+        const permissionError = new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'update',
+            requestResourceData: { otherIncome: arrayRemove(income) },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+  }
 
 
   return {
@@ -167,6 +201,8 @@ export function useBudget() {
     updateBudget,
     addDailyExpense,
     removeDailyExpense,
+    addOtherIncome,
+    removeOtherIncome,
     ...rest
   };
 }

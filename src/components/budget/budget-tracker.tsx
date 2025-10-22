@@ -29,6 +29,7 @@ import { useBudget } from '@/hooks/use-budget';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { Loader2, Save, Plus, Trash2 } from 'lucide-react';
 import { DailyExpenseTracker } from './daily-expense-tracker';
+import { OneTimeIncomeTracker } from './one-time-income-tracker';
 
 const emiSchema = z.object({
   name: z.string().min(1, 'EMI name is required.'),
@@ -45,7 +46,10 @@ const otherIncomeSchema = z.object({
 const budgetFormSchema = z.object({
   monthlyIncome: z.coerce.number().min(0, 'Monthly income must be a positive number.'),
   emis: z.array(emiSchema),
-  otherIncome: z.array(otherIncomeSchema),
+  otherIncome: z.array(otherIncomeSchema.refine(data => data.type === 'monthly', {
+    // This is a dummy refine to filter out one-time incomes on the client side if needed
+    // The main logic is handled by separating UI components
+  })),
 });
 
 type BudgetFormValues = z.infer<typeof budgetFormSchema>;
@@ -80,7 +84,8 @@ export function BudgetTracker() {
       form.reset({
         monthlyIncome: budget.monthlyIncome || 0,
         emis: budget.emis || [],
-        otherIncome: budget.otherIncome?.map(inc => ({...inc, date: inc.date || new Date().toISOString()})) || [],
+        // Filter for only monthly incomes to be managed by this form part
+        otherIncome: budget.otherIncome?.filter(inc => inc.type === 'monthly') || [],
       });
     }
   }, [budget, form]);
@@ -90,21 +95,18 @@ export function BudgetTracker() {
   async function onSubmit(data: BudgetFormValues) {
     setIsSubmitting(true);
     try {
-      const processedOtherIncome = data.otherIncome.map(income => {
-        if (income.type === 'one-time') {
-          return {...income, date: new Date().toISOString() };
-        }
-        return income;
-      });
+      // Get existing one-time incomes to preserve them
+      const existingOneTimeIncomes = budget?.otherIncome?.filter(inc => inc.type === 'one-time') || [];
 
       await updateBudget({
         monthlyIncome: data.monthlyIncome,
         emis: data.emis,
-        otherIncome: processedOtherIncome,
+        // Combine the submitted monthly incomes with existing one-time incomes
+        otherIncome: [...data.otherIncome.map(inc => ({...inc, type: 'monthly' as const})), ...existingOneTimeIncomes],
       });
       toast({
         title: 'Budget Saved',
-        description: 'Your income, EMIs and other income have been saved successfully.',
+        description: 'Your income and EMIs have been saved successfully.',
       });
     } catch (error) {
       toast({
@@ -131,7 +133,7 @@ export function BudgetTracker() {
     <div className="grid md:grid-cols-2 gap-8">
        <div className="flex flex-col gap-8">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="font-headline">Income & EMIs</CardTitle>
@@ -196,12 +198,18 @@ export function BudgetTracker() {
                   </div>
                 </div>
               </CardContent>
+               <CardFooter>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Save Income & EMIs
+                  </Button>
+                </CardFooter>
             </Card>
 
             <Card className="shadow-lg">
               <CardHeader>
-                  <CardTitle className="font-headline">Other Income Sources</CardTitle>
-                  <CardDescription>Add recurring or one-time income you receive.</CardDescription>
+                  <CardTitle className="font-headline">Monthly Recurring Income</CardTitle>
+                  <CardDescription>Add any other regular, monthly income sources.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                   {otherIncomeFields.map((field, index) => (
@@ -233,31 +241,6 @@ export function BudgetTracker() {
                                   <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                           </div>
-                          <FormField
-                              control={form.control}
-                              name={`otherIncome.${index}.type`}
-                              render={({ field }) => (
-                                  <FormItem className="space-y-2">
-                                      <FormLabel className="text-sm">Income Type</FormLabel>
-                                      <FormControl>
-                                          <RadioGroup
-                                              onValueChange={field.onChange}
-                                              defaultValue={field.value}
-                                              className="flex gap-4"
-                                              >
-                                              <FormItem className="flex items-center space-x-2">
-                                                  <FormControl><RadioGroupItem value="monthly" id={`monthly-${index}`} /></FormControl>
-                                                  <FormLabel htmlFor={`monthly-${index}`} className="font-normal">Monthly Recurring</FormLabel>
-                                              </FormItem>
-                                              <FormItem className="flex items-center space-x-2">
-                                                  <FormControl><RadioGroupItem value="one-time" id={`one-time-${index}`} /></FormControl>
-                                                  <FormLabel htmlFor={`one-time-${index}`} className="font-normal">One-Time (This Month)</FormLabel>
-                                              </FormItem>
-                                          </RadioGroup>
-                                      </FormControl>
-                                  </FormItem>
-                              )}
-                              />
                       </div>
                   ))}
                   <Button
@@ -266,18 +249,13 @@ export function BudgetTracker() {
                       size="sm"
                       onClick={() => appendOtherIncome({ name: '', amount: 0, type: 'monthly' })}
                       >
-                      <Plus className="mr-2 h-4 w-4" /> Add Income Source
+                      <Plus className="mr-2 h-4 w-4" /> Add Recurring Income
                   </Button>
               </CardContent>
-              <CardFooter>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? <Loader2 className="animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    Save Budget
-                  </Button>
-                </CardFooter>
             </Card>
           </form>
         </Form>
+        <OneTimeIncomeTracker />
       </div>
 
       <DailyExpenseTracker />

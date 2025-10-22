@@ -149,7 +149,7 @@ export function DailyExpenseTracker() {
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={isSubmitting} className='self-start mt-2'>
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? <Loader2 className="animate-spin" /> : <Plus />}
             </Button>
           </form>
