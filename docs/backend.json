@@ -81,6 +81,15 @@
             },
             "required": ["name", "amount", "date"]
           }
+        },
+        "lastRolloverDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last date the monthly budget was rolled over."
+        },
+        "lastMonthCarryOver": {
+            "type": "number",
+            "description": "The remaining balance carried over from the previous month."
         }
       },
       "required": ["monthlyIncome", "emis", "dailyExpenses"]

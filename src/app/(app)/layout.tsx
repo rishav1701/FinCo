@@ -1,3 +1,4 @@
+
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -87,7 +88,9 @@ function BalanceDisplay() {
 
     const totalMonthlyExpenses = totalEmis + currentMonthExpenses;
     
-    return (budget.monthlyIncome || 0) - totalMonthlyExpenses;
+    const currentMonthIncome = (budget.monthlyIncome || 0) + (budget.lastMonthCarryOver || 0);
+    
+    return currentMonthIncome - totalMonthlyExpenses;
   }, [budget]);
 
   if (!budget || !profile) return null;
